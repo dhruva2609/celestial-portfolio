@@ -32,13 +32,13 @@ function LinkedinIcon({ className }: { className?: string }) {
 
 export default function ExpressView({ onBack }: ExpressViewProps) {
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-[#0D1122] text-left text-[#F5EFE4] print:static print:overflow-visible print:bg-white print:text-slate-900">
-      <div className="sticky top-0 z-10 border-b border-[#2C3346] bg-[#0D1122]/92 backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3.5">
+    <div className="fixed inset-0 z-30 overflow-y-auto bg-[#0D1122] pb-[env(safe-area-inset-bottom)] text-left text-[#F5EFE4] print:static print:overflow-visible print:bg-[#F5EFE4] print:text-[#151B2C]">
+      <div className="sticky top-0 z-10 border-b border-[#2F364A] bg-[#141B2D]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl print:hidden">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#3C4359] bg-[#161C2E] px-3.5 py-1.5 text-xs font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/50 hover:text-[#EBD29A]"
+            className="inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full border border-[#2F364A] bg-[#1E2538]/75 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#F5EFE4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] sm:px-3.5"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>3D Observatory</span>
@@ -49,7 +49,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
               href={PORTFOLIO.resume}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#3C4359] bg-[#161C2E] px-3.5 py-1.5 text-xs font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/50 hover:text-[#EBD29A]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#2F364A] bg-[#1E2538]/75 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#F5EFE4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] sm:px-3.5"
             >
               <FileText className="h-3.5 w-3.5 text-[#EBD29A]" />
               <span>Résumé PDF</span>
@@ -57,7 +57,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EBD29A] px-3.5 py-1.5 text-xs font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+              className="inline-flex cursor-pointer appearance-none items-center gap-1.5 rounded-full bg-[#EBD29A] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#151B2C] transition-colors hover:bg-[#F3DEAF] sm:px-3.5"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print</span>
@@ -66,8 +66,8 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl space-y-10 px-5 py-9 print:space-y-6 print:px-0 print:py-2">
-        <header className="flex flex-col gap-6 border-b border-[#161C2E] pb-8 sm:flex-row sm:items-center print:border-slate-300">
+      <main className="mx-auto max-w-4xl space-y-10 px-4 py-8 sm:px-5 sm:py-9 print:space-y-6 print:px-0 print:py-2">
+        <header className="flex flex-col gap-6 border-b border-[#2F364A] pb-8 sm:flex-row sm:items-center print:border-slate-300">
           <img
             src={PORTFOLIO.photo}
             alt={PORTFOLIO.name}
@@ -124,7 +124,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
         </header>
 
-        <section className="grid grid-cols-2 gap-6 border-b border-[#161C2E] pb-8 sm:grid-cols-4 print:border-slate-300">
+        <section className="grid grid-cols-2 gap-6 border-b border-[#2F364A] pb-8 sm:grid-cols-4 print:border-slate-300">
           {PORTFOLIO.metrics.map((m) => (
             <div key={m.label}>
               <p className="font-display text-3xl leading-none text-[#F5EFE4] print:text-slate-900">
@@ -135,7 +135,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           ))}
         </section>
 
-        <section className="space-y-2.5 border-b border-[#161C2E] pb-8 print:border-slate-300">
+        <section className="space-y-2.5 border-b border-[#2F364A] pb-8 print:border-slate-300">
           <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
             01 // Profile
           </h2>
@@ -144,7 +144,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </p>
         </section>
 
-        <section className="space-y-4 border-b border-[#161C2E] pb-8 print:border-slate-300">
+        <section className="space-y-4 border-b border-[#2F364A] pb-8 print:border-slate-300">
           <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
             02 // Experience
           </h2>
@@ -152,7 +152,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
             {PORTFOLIO.experience.map((exp) => (
               <div
                 key={`${exp.company}-${exp.role}`}
-                className="rounded-xl border border-[#2F364A] bg-[#161C2E]/75 p-5 print:border-slate-300 print:bg-white"
+                className="rounded-xl border border-[#2F364A] bg-[#1E2538]/75 p-5 print:border-slate-300 print:bg-white"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -176,7 +176,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
         </section>
 
-        <section className="space-y-4 border-b border-[#161C2E] pb-8 print:border-slate-300">
+        <section className="space-y-4 border-b border-[#2F364A] pb-8 print:border-slate-300">
           <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
             03 // Projects
           </h2>
@@ -184,7 +184,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
             {PORTFOLIO.projects.map((proj) => (
               <div
                 key={proj.name}
-                className="rounded-xl border border-[#2F364A] bg-[#161C2E]/75 p-5 print:border-slate-300 print:bg-white"
+                className="rounded-xl border border-[#2F364A] bg-[#1E2538]/75 p-5 print:border-slate-300 print:bg-white"
               >
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-display text-2xl leading-tight text-[#F5EFE4] print:text-slate-900">
@@ -218,12 +218,12 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
         </section>
 
-        <section className="grid gap-8 border-b border-[#161C2E] pb-8 md:grid-cols-2 print:border-slate-300">
+        <section className="grid gap-8 border-b border-[#2F364A] pb-8 md:grid-cols-2 print:border-slate-300">
           <div className="space-y-3">
             <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
               04 // Education
             </h2>
-            <div className="divide-y divide-[#161C2E] print:divide-slate-300">
+            <div className="divide-y divide-[#2F364A] print:divide-slate-300">
               {PORTFOLIO.education.map((edu) => (
                 <div key={edu.degree} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
@@ -249,7 +249,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
             <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
               05 // Leadership
             </h2>
-            <div className="divide-y divide-[#161C2E] print:divide-slate-300">
+            <div className="divide-y divide-[#2F364A] print:divide-slate-300">
               {PORTFOLIO.leadership.map((item) => (
                 <div key={item.role} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
@@ -295,7 +295,7 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
               {PORTFOLIO.certifications.map((cert) => (
                 <span
                   key={cert}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2F364A] bg-[#161C2E]/80 px-3 py-1 text-[11px] text-[#E9ECF4] print:border-slate-300 print:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2F364A] bg-[#1E2538]/75 px-3 py-1 text-[11px] text-[#F5EFE4] print:border-slate-300 print:bg-white"
                 >
                   <Award className="h-3 w-3 text-[#EBD29A] print:text-slate-700" />
                   {cert}

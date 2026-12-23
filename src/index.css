@@ -2,10 +2,10 @@
 
 :root {
   --bg-void: #0D1122;
-  --bg-mid: #1F2442;
+  --bg-mid: #141B2D;
   --bg-plum: #2A274A;
-  --hud-glass: rgba(20, 27, 45, 0.88);
-  --hud-inset: rgba(30, 37, 56, 0.72);
+  --hud-glass: rgba(20, 27, 45, 0.9);
+  --hud-inset: rgba(30, 37, 56, 0.75);
   --hud-border: #2F364A;
   --gold: #EBD29A;
   --gold-soft: rgba(232, 202, 138, 0.28);
@@ -53,6 +53,12 @@
 
   p {
     margin: 0;
+  }
+
+  button {
+    background-color: transparent;
+    -webkit-appearance: none;
+    appearance: none;
   }
 }
 

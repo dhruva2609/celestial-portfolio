@@ -1,72 +1,80 @@
-import { type ComponentRef, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type RefObject, type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Float, Html, Line, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { PORTFOLIO, STOPS, type StopMeta } from '../data/portfolio';
 
 export interface CameraTelemetry {
-  az: number;
-  alt: number;
+  az: string;
+  alt: string;
   fov: number;
 }
 
 export interface Scene3DProps {
   mode: 'landing' | 'journey';
   activeIndex: number;
-  drawerOpen: boolean;
+  isPanelOpen: boolean;
   resetCount: number;
   lockTarget?: boolean;
   selectedProjectIndex?: number;
   onSelectStop: (index: number) => void;
+  onDismissPanel?: () => void;
   onSelectProject?: (index: number) => void;
   onTelemetry?: (telemetry: CameraTelemetry) => void;
 }
 
-const EMISSIVE_WARM = '#FFD178';
-const EMISSIVE_DIM = '#F6C86E';
+const EMISSIVE_WARM = '#FFD680';
+const EMISSIVE_ICE = '#7EC8FF';
+const EMISSIVE_AMBER = '#FFD27D';
 const MULLION_DARK = '#4B372B';
-const SANDSTONE = '#BFA98E';
-const SANDSTONE_SIDE = '#B6A68E';
-const PILASTER = '#9F8E7A';
-const CORNICE = '#3E4152';
-const COPPER_BAND = '#965B3F';
-const COPPER_SCOPE = '#A46F49';
-const LENS_DARK = '#232634';
-const DOME_SLATE = '#4A5268';
-const DOME_RIB = '#2D3243';
-const SLIT_TRIM = '#A6754B';
-const BRASS_GEAR = '#B88B4A';
-const BRASS_SPOKE = '#7B5830';
-const SLATE_ROOF = '#4D5367';
-const STONE_WALL = '#9A9287';
-const STONE_TREAD = '#B8AFA2';
-const STONE_RISER = '#6E6861';
-const GRASS_MAIN = '#6A7E53';
-const GRASS_LIT = '#819462';
-const GRASS_SHADE = '#4E5E40';
-const PINE_LIT = '#5B7A53';
-const PINE_MID = '#435E45';
-const PINE_DARK = '#2F4536';
-const TRUNK = '#5C4332';
+const SANDSTONE = '#C7B194';
+const SANDSTONE_SHADE = '#A8947A';
+const PILASTER = '#AB987F';
+const CORNICE = '#424659';
+const COPPER = '#B0784F';
+const BRASS = '#C4944F';
+const BRASS_DARK = '#7D5B30';
+const DOME_SLATE = '#505A73';
+const DOME_RIB = '#303649';
+const TEAL_ROOF = '#3D6268';
+const SLATE_ROOF = '#4A5268';
+const TIMBER = '#6E4E38';
+const BRICK = '#8F5043';
+const STONE_WALL = '#A0988D';
+const STONE_TREAD = '#C0B7AA';
+const STONE_RISER = '#706A63';
+const GRASS_MAIN = '#708657';
+const GRASS_EDGE = '#8AA069';
+const GRASS_SIDE = '#536544';
+const PINE_LIT = '#618258';
+const PINE_MID = '#4A6848';
+const PINE_DARK = '#344B3A';
+const TRUNK = '#5E4433';
 
-const ISLAND_POSITIONS: [number, number, number][] = [
-  [8.6, -1.5, 7.8],
-  [0.2, 2.7, -11.0],
-  [-12.2, 1.0, 0.2],
-  [-8.0, -1.8, 7.4],
-  [-6.8, 2.1, -7.8],
-  [7.8, 2.1, -7.2],
-  [12.4, 0.8, -0.4],
+const ISLAND_CONFIGS: Array<{
+  pos: [number, number, number];
+  scale: number;
+  rotY: number;
+  rockRadius: number;
+  squashY: number;
+}> = [
+  { pos: [6.4, -1.6, 8.0], scale: 1.08, rotY: 0.15, rockRadius: 2.8, squashY: 0.78 },
+  { pos: [-5.6, -2.1, 8.2], scale: 0.96, rotY: -0.35, rockRadius: 2.35, squashY: 0.74 },
+  { pos: [-12.2, 0.7, 1.0], scale: 1.0, rotY: 0.55, rockRadius: 2.45, squashY: 0.72 },
+  { pos: [-7.2, 2.2, -7.2], scale: 0.98, rotY: -0.25, rockRadius: 2.38, squashY: 0.8 },
+  { pos: [0.0, 2.8, -11.4], scale: 1.04, rotY: 0.05, rockRadius: 2.55, squashY: 0.82 },
+  { pos: [7.4, 2.2, -7.4], scale: 0.96, rotY: 0.42, rockRadius: 2.36, squashY: 0.7 },
+  { pos: [12.4, 0.6, 0.8], scale: 0.98, rotY: -0.5, rockRadius: 2.4, squashY: 0.78 },
 ];
 
 const HERO_SHOTS: Array<{ dist: number; side: number; elev: number; lookY: number }> = [
-  { dist: 9.8, side: 2.8, elev: 3.2, lookY: 1.2 },
-  { dist: 10.2, side: -3.2, elev: 3.4, lookY: 1.3 },
-  { dist: 10.8, side: 3.3, elev: 3.7, lookY: 1.5 },
-  { dist: 10.0, side: -2.9, elev: 3.2, lookY: 1.25 },
-  { dist: 10.4, side: 3.0, elev: 3.3, lookY: 1.5 },
-  { dist: 10.6, side: -3.0, elev: 3.4, lookY: 1.4 },
-  { dist: 11.4, side: 3.6, elev: 3.8, lookY: 1.65 },
+  { dist: 10.6, side: 2.6, elev: 3.3, lookY: 1.35 },
+  { dist: 9.6, side: -2.4, elev: 3.0, lookY: 1.15 },
+  { dist: 10.0, side: 2.8, elev: 3.2, lookY: 1.25 },
+  { dist: 10.4, side: -2.6, elev: 3.4, lookY: 1.65 },
+  { dist: 10.8, side: 2.6, elev: 3.5, lookY: 1.8 },
+  { dist: 9.8, side: -2.2, elev: 3.1, lookY: 1.25 },
+  { dist: 10.4, side: 2.8, elev: 3.5, lookY: 1.65 },
 ];
 
 const PIN_LAYOUT: Array<{
@@ -75,19 +83,54 @@ const PIN_LAYOUT: Array<{
   shortName: string;
   tag: string;
 }> = [
-  { star: [-1.85, 2.75, 1.15], stemTop: [-3.5, 2.85, 1.25], shortName: "Udaan'26", tag: 'Full Stack' },
-  { star: [-1.45, 3.6, 0.35], stemTop: [-1.15, 4.7, 0.25], shortName: "KnowHow'26", tag: '55k+ Requests' },
-  { star: [1.05, 3.35, -0.35], stemTop: [1.55, 4.15, -0.4], shortName: 'Bhargavi Portfolio', tag: '3D Archive' },
-  { star: [1.95, 2.45, 0.85], stemTop: [3.35, 2.75, 0.9], shortName: 'Manga Reader', tag: 'CDN Proxy' },
+  { star: [-1.75, 2.65, 1.05], stemTop: [-3.4, 2.8, 1.15], shortName: "Udaan'26", tag: 'Full Stack' },
+  { star: [-1.25, 3.85, 0.25], stemTop: [-1.1, 4.9, 0.2], shortName: "KnowHow'26", tag: '55k+ Requests' },
+  { star: [1.05, 3.55, -0.35], stemTop: [1.65, 4.35, -0.4], shortName: 'Bhargavi Portfolio', tag: '3D Archive' },
+  { star: [1.85, 2.45, 0.85], stemTop: [3.25, 2.75, 0.9], shortName: 'Manga Reader', tag: 'CDN Proxy' },
 ];
 
 type ArrivalPulse = { index: number; time: number };
 
-function getIslandPos(index: number): [number, number, number] {
-  return ISLAND_POSITIONS[index] ?? [0, 0, 0];
+function createSkyTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    baseGrad.addColorStop(0.0, '#0C1226');
+    baseGrad.addColorStop(0.32, '#181F3E');
+    baseGrad.addColorStop(0.56, '#26284F');
+    baseGrad.addColorStop(0.78, '#1B1F3F');
+    baseGrad.addColorStop(1.0, '#11162E');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    const plum1 = ctx.createRadialGradient(512, 235, 18, 512, 235, 360);
+    plum1.addColorStop(0.0, 'rgba(58, 52, 102, 0.55)');
+    plum1.addColorStop(1.0, 'rgba(17, 22, 46, 0)');
+    ctx.fillStyle = plum1;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    const slate1 = ctx.createRadialGradient(260, 265, 12, 260, 265, 300);
+    slate1.addColorStop(0.0, 'rgba(42, 54, 98, 0.5)');
+    slate1.addColorStop(1.0, 'rgba(17, 22, 46, 0)');
+    ctx.fillStyle = slate1;
+    ctx.fillRect(0, 0, 1024, 512);
+
+    const plum2 = ctx.createRadialGradient(780, 250, 14, 780, 250, 280);
+    plum2.addColorStop(0.0, 'rgba(58, 52, 102, 0.45)');
+    plum2.addColorStop(1.0, 'rgba(17, 22, 46, 0)');
+    ctx.fillStyle = plum2;
+    ctx.fillRect(0, 0, 1024, 512);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
-function createSharedGlowTexture() {
+function createGlowTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -97,29 +140,12 @@ function createSharedGlowTexture() {
     grad.addColorStop(0.0, 'rgba(255, 209, 120, 1.0)');
     grad.addColorStop(0.35, 'rgba(184, 139, 74, 0.48)');
     grad.addColorStop(0.7, 'rgba(184, 139, 74, 0.12)');
-    grad.addColorStop(1.0, 'rgba(13, 17, 34, 0)');
+    grad.addColorStop(1.0, 'rgba(17, 22, 46, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 256);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createAuraTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124);
-    grad.addColorStop(0.0, 'rgba(92, 86, 148, 0.95)');
-    grad.addColorStop(0.45, 'rgba(46, 45, 85, 0.65)');
-    grad.addColorStop(1.0, 'rgba(13, 17, 34, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
@@ -133,11 +159,11 @@ function createStarBurstTexture() {
     const grad = ctx.createRadialGradient(64, 64, 1, 64, 64, 42);
     grad.addColorStop(0.0, 'rgba(255, 240, 191, 1.0)');
     grad.addColorStop(0.35, 'rgba(242, 214, 155, 0.55)');
-    grad.addColorStop(1.0, 'rgba(13, 17, 34, 0)');
+    grad.addColorStop(1.0, 'rgba(17, 22, 46, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
 
-    ctx.fillStyle = 'rgba(255, 244, 210, 0.95)';
+    ctx.fillStyle = 'rgba(255, 244, 210, 0.96)';
     ctx.beginPath();
     ctx.moveTo(64, 8);
     ctx.lineTo(71, 57);
@@ -151,12 +177,13 @@ function createStarBurstTexture() {
     ctx.fill();
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createFacetedClayRock(radius: number, detail: number, seed: number, squashY: number) {
-  const base = new THREE.IcosahedronGeometry(radius, detail);
+function createFacetedClayRock(radius: number, seed: number, squashY: number) {
+  const base = new THREE.IcosahedronGeometry(radius, 1);
   const pos = base.attributes.position as THREE.BufferAttribute;
   const v = new THREE.Vector3();
 
@@ -188,9 +215,9 @@ function createFacetedClayRock(radius: number, detail: number, seed: number, squ
   const p = geo.attributes.position as THREE.BufferAttribute;
   const norm = geo.attributes.normal as THREE.BufferAttribute;
   const colors = new Float32Array(p.count * 3);
-  const cLit = new THREE.Color('#9C6D55');
-  const cMid = new THREE.Color('#6F4B3B');
-  const cDeep = new THREE.Color('#3B2D28');
+  const cLit = new THREE.Color('#A8775C');
+  const cMid = new THREE.Color('#785240');
+  const cDeep = new THREE.Color('#43312B');
   const cTmp = new THREE.Color();
 
   for (let i = 0; i < p.count; i += 3) {
@@ -218,84 +245,6 @@ function createFacetedClayRock(radius: number, detail: number, seed: number, squ
   return geo;
 }
 
-function SkyDome() {
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        toneMapped: false,
-        uniforms: {
-          uVoid: { value: new THREE.Color('#0D1122') },
-          uHorizonL: { value: new THREE.Color('#111528') },
-          uHorizonR: { value: new THREE.Color('#191832') },
-          uMid: { value: new THREE.Color('#242746') },
-          uPlum: { value: new THREE.Color('#2A274A') },
-        },
-        vertexShader: `
-          varying vec3 vDir;
-          void main() {
-            vDir = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uVoid;
-          uniform vec3 uHorizonL;
-          uniform vec3 uHorizonR;
-          uniform vec3 uMid;
-          uniform vec3 uPlum;
-          varying vec3 vDir;
-          void main() {
-            float y = vDir.y;
-            vec3 horizon = mix(uHorizonL, uHorizonR, smoothstep(-0.8, 0.8, vDir.x));
-            float upperBand = smoothstep(0.05, 0.72, y);
-            float centerGlow = exp(-pow(vDir.y - 0.08, 2.0) * 6.5) * exp(-pow(vDir.x, 2.0) * 1.4);
-            vec3 base = mix(horizon, uVoid, upperBand);
-            vec3 twilight = mix(uMid, uPlum, smoothstep(-0.3, 0.45, vDir.x));
-            vec3 col = mix(base, twilight, clamp(centerGlow * 0.78, 0.0, 0.78));
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
-      }),
-    []
-  );
-
-  useEffect(() => {
-    return () => material.dispose();
-  }, [material]);
-
-  return (
-    <mesh renderOrder={-10} material={material}>
-      <sphereGeometry args={[240, 32, 32]} />
-    </mesh>
-  );
-}
-
-function TwilightAura({ auraTex }: { auraTex: THREE.CanvasTexture }) {
-  const spriteRef = useRef<THREE.Sprite>(null);
-  const camDir = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame(({ camera }) => {
-    if (!spriteRef.current) return;
-    camDir.set(0, 0.8, 0).sub(camera.position).normalize();
-    spriteRef.current.position.set(camDir.x * 9, 1.0 + camDir.y * 9, camDir.z * 9);
-  });
-
-  return (
-    <sprite ref={spriteRef} scale={[44, 30, 1]} renderOrder={-3}>
-      <spriteMaterial
-        map={auraTex}
-        transparent
-        opacity={0.18}
-        depthWrite={false}
-        toneMapped={false}
-        blending={THREE.AdditiveBlending}
-      />
-    </sprite>
-  );
-}
-
 function RoundStarfield({ isMobile }: { isMobile: boolean }) {
   const matRef = useRef<THREE.ShaderMaterial>(null);
   const { geometry, material } = useMemo(() => {
@@ -307,26 +256,26 @@ function RoundStarfield({ isMobile }: { isMobile: boolean }) {
     const speeds = new Float32Array(count);
 
     const palette = [
-      new THREE.Color('#F5F3EC'),
-      new THREE.Color('#BFD4FF'),
-      new THREE.Color('#F2D9A0'),
+      new THREE.Color('#F8F7F2'),
+      new THREE.Color('#C4DAFF'),
+      new THREE.Color('#FFE8B3'),
     ];
 
     for (let i = 0; i < count; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
-      const r = 65 + Math.random() * 140;
+      const r = 68 + Math.random() * 140;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
       const pick = Math.random();
-      const c = pick < 0.62 ? palette[0] : pick < 0.84 ? palette[1] : palette[2];
+      const c = pick < 0.6 ? palette[0] : pick < 0.84 ? palette[1] : palette[2];
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
 
-      sizes[i] = 0.7 + Math.random() * 1.15;
+      sizes[i] = 0.85 + Math.random() * 1.45;
       phases[i] = Math.random() * Math.PI * 2;
       speeds[i] = 0.45 + Math.random() * 1.4;
     }
@@ -350,10 +299,10 @@ function RoundStarfield({ isMobile }: { isMobile: boolean }) {
         varying float vAlpha;
         void main() {
           vColor = aColor;
-          float twinkle = 0.65 + 0.35 * sin(uTime * aSpeed + aPhase);
+          float twinkle = 0.75 + 0.25 * sin(uTime * aSpeed + aPhase);
           vAlpha = twinkle;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * (1.25 + 0.28 * twinkle);
+          gl_PointSize = aSize * (1.25 + 0.25 * twinkle);
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -392,13 +341,11 @@ function RoundStarfield({ isMobile }: { isMobile: boolean }) {
 
 function DiagonalShootingStar({ glowTex }: { glowTex: THREE.CanvasTexture }) {
   const groupRef = useRef<THREE.Group>(null);
-
   const tailGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(11, 0.22);
-    geo.translate(5.5, 0, 0);
+    const geo = new THREE.PlaneGeometry(12, 0.24);
+    geo.translate(6, 0, 0);
     return geo;
   }, []);
-
   const tailMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -416,10 +363,10 @@ function DiagonalShootingStar({ glowTex }: { glowTex: THREE.CanvasTexture }) {
         fragmentShader: `
           varying vec2 vUv;
           void main() {
-            float fadeX = pow(1.0 - vUv.x, 1.85);
+            float fadeX = pow(1.0 - vUv.x, 1.8);
             float fadeY = 1.0 - abs(vUv.y - 0.5) * 2.0;
-            vec3 col = mix(vec3(0.92, 0.95, 1.0), vec3(0.28, 0.34, 0.65), vUv.x);
-            gl_FragColor = vec4(col, fadeX * fadeY * 0.72);
+            vec3 col = mix(vec3(0.93, 0.96, 1.0), vec3(0.32, 0.44, 0.78), vUv.x);
+            gl_FragColor = vec4(col, fadeX * fadeY * 0.8);
           }
         `,
       }),
@@ -435,24 +382,24 @@ function DiagonalShootingStar({ glowTex }: { glowTex: THREE.CanvasTexture }) {
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
-    const cycle = (clock.getElapsedTime() * 0.085) % 1;
-    const active = cycle < 0.16;
+    const t = clock.getElapsedTime() % 6.0;
+    const active = t < 1.15;
     groupRef.current.visible = active;
     if (active) {
-      const k = cycle / 0.16;
-      groupRef.current.position.set(-22 - k * 28, 28 - k * 14, -72);
+      const k = t / 1.15;
+      groupRef.current.position.set(-16 - k * 28, 25 - k * 14, -68);
     }
   });
 
   return (
-    <group ref={groupRef} rotation={[0, 0, 0.44]}>
+    <group ref={groupRef} rotation={[0, 0, 0.45]}>
       <mesh geometry={tailGeo} material={tailMat} />
-      <sprite scale={[2.4, 2.4, 1]}>
+      <sprite scale={[2.6, 2.6, 1]}>
         <spriteMaterial
           map={glowTex}
-          color="#EAF3FF"
+          color="#EEF5FF"
           transparent
-          opacity={0.9}
+          opacity={0.95}
           depthWrite={false}
           toneMapped={false}
           blending={THREE.AdditiveBlending}
@@ -477,11 +424,11 @@ function ForegroundConstellation({ starTex }: { starTex: THREE.CanvasTexture }) 
   const lineObj = useMemo(() => {
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineDashedMaterial({
-      color: '#C9AD78',
+      color: '#D9B878',
       dashSize: 0.35,
       gapSize: 0.28,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.58,
     });
     const line = new THREE.Line(geo, mat);
     line.computeLineDistances();
@@ -499,7 +446,11 @@ function ForegroundConstellation({ starTex }: { starTex: THREE.CanvasTexture }) 
     <group>
       <primitive object={lineObj} />
       {pts.map((p, i) => (
-        <sprite key={i} position={[p.x, p.y, p.z]} scale={[i === 1 || i === 3 ? 1.5 : 1.0, i === 1 || i === 3 ? 1.5 : 1.0, 1]}>
+        <sprite
+          key={i}
+          position={[p.x, p.y, p.z]}
+          scale={[i === 1 || i === 3 ? 1.5 : 1.05, i === 1 || i === 3 ? 1.5 : 1.05, 1]}
+        >
           <spriteMaterial
             map={starTex}
             color="#FFF0BF"
@@ -538,6 +489,15 @@ function PineTree({ position, scale = 1 }: { position: [number, number, number];
   );
 }
 
+function GardenBush({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return (
+    <mesh position={position} scale={scale} castShadow receiveShadow>
+      <dodecahedronGeometry args={[0.24, 0]} />
+      <meshStandardMaterial color={PINE_LIT} flatShading roughness={0.9} />
+    </mesh>
+  );
+}
+
 function BrassGear({
   position,
   rotation = [0, 0, 0],
@@ -559,17 +519,17 @@ function BrassGear({
     <group position={position} rotation={rotation}>
       <group ref={ref}>
         <mesh castShadow>
-          <torusGeometry args={[radius, radius * 0.16, 8, 22]} />
-          <meshStandardMaterial color={BRASS_GEAR} metalness={0.65} roughness={0.35} flatShading />
+          <torusGeometry args={[radius, radius * 0.16, 8, 20]} />
+          <meshStandardMaterial color={BRASS} metalness={0.65} roughness={0.35} flatShading />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[radius * 0.28, radius * 0.28, 0.18, 8]} />
-          <meshStandardMaterial color={BRASS_SPOKE} metalness={0.65} roughness={0.35} flatShading />
+          <meshStandardMaterial color={BRASS_DARK} metalness={0.65} roughness={0.35} flatShading />
         </mesh>
         {[0, 1, 2, 3].map((i) => (
           <mesh key={i} rotation={[0, 0, (i / 4) * Math.PI]}>
             <boxGeometry args={[radius * 1.86, 0.08, 0.09]} />
-            <meshStandardMaterial color={BRASS_SPOKE} metalness={0.65} roughness={0.35} flatShading />
+            <meshStandardMaterial color={BRASS_DARK} metalness={0.65} roughness={0.35} flatShading />
           </mesh>
         ))}
         {Array.from({ length: teeth }).map((_, i) => {
@@ -581,7 +541,7 @@ function BrassGear({
               rotation={[0, 0, a]}
             >
               <boxGeometry args={[radius * 0.26, radius * 0.15, 0.14]} />
-              <meshStandardMaterial color={BRASS_GEAR} metalness={0.65} roughness={0.35} flatShading />
+              <meshStandardMaterial color={BRASS} metalness={0.65} roughness={0.35} flatShading />
             </mesh>
           );
         })}
@@ -590,44 +550,11 @@ function BrassGear({
   );
 }
 
-function CurvedStoneStairs() {
-  return (
-    <group position={[0.15, -0.02, 1.38]}>
-      {Array.from({ length: 7 }).map((_, i) => {
-        const angle = i * 0.14;
-        const x = Math.sin(angle) * 0.45;
-        const z = i * 0.22;
-        const y = -i * 0.075;
-        return (
-          <group key={i} position={[x, y, z]} rotation={[0, angle, 0]}>
-            <mesh castShadow receiveShadow position={[0, 0, 0]}>
-              <boxGeometry args={[0.92, 0.12, 0.26]} />
-              <meshStandardMaterial color={STONE_RISER} roughness={0.92} flatShading />
-            </mesh>
-            <mesh receiveShadow position={[0, 0.065, 0]}>
-              <boxGeometry args={[0.94, 0.03, 0.28]} />
-              <meshStandardMaterial color={STONE_TREAD} roughness={0.88} flatShading />
-            </mesh>
-            <mesh castShadow position={[-0.5, 0.14, 0]}>
-              <boxGeometry args={[0.12, 0.28, 0.28]} />
-              <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
-            </mesh>
-            <mesh castShadow position={[0.5, 0.14, 0]}>
-              <boxGeometry args={[0.12, 0.28, 0.28]} />
-              <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
-            </mesh>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
 function MullionedWindow({
   position,
   rotation = [0, 0, 0],
   width = 0.26,
-  height = 0.4,
+  height = 0.42,
   glowTex,
 }: {
   position: [number, number, number];
@@ -643,7 +570,7 @@ function MullionedWindow({
         <meshStandardMaterial
           color={EMISSIVE_WARM}
           emissive={EMISSIVE_WARM}
-          emissiveIntensity={1.4}
+          emissiveIntensity={1.45}
           toneMapped={false}
         />
       </mesh>
@@ -655,11 +582,11 @@ function MullionedWindow({
         <boxGeometry args={[width, 0.03, 0.02]} />
         <meshStandardMaterial color={MULLION_DARK} roughness={0.9} />
       </mesh>
-      <sprite position={[0, 0, 0.12]} scale={[0.95, 1.05, 1]}>
+      <sprite position={[0, 0, 0.14]} scale={[0.95, 1.05, 1]}>
         <spriteMaterial
           map={glowTex}
           transparent
-          opacity={0.42}
+          opacity={0.46}
           depthWrite={false}
           toneMapped={false}
           blending={THREE.AdditiveBlending}
@@ -669,7 +596,7 @@ function MullionedWindow({
   );
 }
 
-function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+function GrandObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
   const domeRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (domeRef.current) domeRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.26) * 0.16;
@@ -683,12 +610,10 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
         <cylinderGeometry args={[1.45, 1.62, 0.36, 12]} />
         <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
       </mesh>
-
       <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.18, 1.24, 1.15, 12]} />
         <meshStandardMaterial color={SANDSTONE} roughness={0.86} flatShading />
       </mesh>
-
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const a = (i / 8) * Math.PI * 2 + 0.38;
         return (
@@ -703,14 +628,13 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
           </mesh>
         );
       })}
-
       <mesh position={[0, 1.5, 0]} castShadow>
         <cylinderGeometry args={[1.28, 1.24, 0.14, 12]} />
         <meshStandardMaterial color={CORNICE} roughness={0.78} flatShading />
       </mesh>
       <mesh position={[0, 1.64, 0]} castShadow>
         <cylinderGeometry args={[1.22, 1.28, 0.18, 12]} />
-        <meshStandardMaterial color={COPPER_BAND} metalness={0.65} roughness={0.35} flatShading />
+        <meshStandardMaterial color={COPPER} metalness={0.65} roughness={0.35} flatShading />
       </mesh>
 
       <group ref={domeRef} position={[0, 1.72, 0]}>
@@ -726,20 +650,20 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
         ))}
         <mesh position={[0, 0.48, 0.36]} rotation={[0.42, 0, 0]}>
           <boxGeometry args={[0.38, 1.0, 0.88]} />
-          <meshStandardMaterial color={SLIT_TRIM} metalness={0.62} roughness={0.36} flatShading />
+          <meshStandardMaterial color={COPPER} metalness={0.62} roughness={0.36} flatShading />
         </mesh>
         <group position={[0.04, 0.72, 0.42]} rotation={[0.56, 0.14, -0.26]}>
           <mesh position={[0, 0.62, 0]} castShadow>
             <cylinderGeometry args={[0.19, 0.27, 1.48, 10]} />
-            <meshStandardMaterial color={COPPER_SCOPE} metalness={0.68} roughness={0.32} flatShading />
+            <meshStandardMaterial color={COPPER} metalness={0.68} roughness={0.32} flatShading />
           </mesh>
           <mesh position={[0, 1.32, 0]}>
             <cylinderGeometry args={[0.24, 0.24, 0.16, 10]} />
-            <meshStandardMaterial color={LENS_DARK} metalness={0.65} roughness={0.35} />
+            <meshStandardMaterial color="#232634" metalness={0.65} roughness={0.35} />
           </mesh>
           <mesh position={[0, 0.32, 0]}>
             <cylinderGeometry args={[0.28, 0.28, 0.1, 10]} />
-            <meshStandardMaterial color={BRASS_GEAR} metalness={0.68} roughness={0.32} />
+            <meshStandardMaterial color={BRASS} metalness={0.68} roughness={0.32} />
           </mesh>
         </group>
       </group>
@@ -747,25 +671,13 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
       <group position={[1.28, 0.48, 0.2]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.78, 0.68, 0.86]} />
-          <meshStandardMaterial color={SANDSTONE_SIDE} roughness={0.86} flatShading />
+          <meshStandardMaterial color={SANDSTONE_SHADE} roughness={0.86} flatShading />
         </mesh>
         <mesh position={[0, 0.48, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[0.72, 0.42, 4]} />
-          <meshStandardMaterial color={COPPER_BAND} metalness={0.62} roughness={0.36} flatShading />
+          <meshStandardMaterial color={COPPER} metalness={0.62} roughness={0.36} flatShading />
         </mesh>
         <MullionedWindow position={[0.4, 0.02, 0]} rotation={[0, Math.PI / 2, 0]} glowTex={glowTex} />
-      </group>
-
-      <group position={[-1.18, 0.56, 0.16]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.72, 0.86, 0.78]} />
-          <meshStandardMaterial color={SANDSTONE_SIDE} roughness={0.86} flatShading />
-        </mesh>
-        <mesh position={[0, 0.56, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[0.64, 0.42, 4]} />
-          <meshStandardMaterial color={COPPER_BAND} metalness={0.62} roughness={0.36} flatShading />
-        </mesh>
-        <MullionedWindow position={[-0.37, 0.06, 0]} rotation={[0, -Math.PI / 2, 0]} glowTex={glowTex} />
       </group>
 
       <group position={[0, 0.64, 1.22]}>
@@ -774,7 +686,7 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
           <meshStandardMaterial
             color={EMISSIVE_WARM}
             emissive={EMISSIVE_WARM}
-            emissiveIntensity={1.4}
+            emissiveIntensity={1.45}
             toneMapped={false}
           />
         </mesh>
@@ -783,19 +695,15 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
           <meshStandardMaterial
             color={EMISSIVE_WARM}
             emissive={EMISSIVE_WARM}
-            emissiveIntensity={1.4}
+            emissiveIntensity={1.45}
             toneMapped={false}
           />
         </mesh>
-        <mesh position={[0, 0.08, 0.06]}>
-          <boxGeometry args={[0.04, 0.68, 0.03]} />
-          <meshStandardMaterial color={MULLION_DARK} roughness={0.9} />
-        </mesh>
-        <sprite position={[0, 0.1, 0.2]} scale={[1.65, 1.65, 1]}>
+        <sprite position={[0, 0.1, 0.2]} scale={[1.7, 1.7, 1]}>
           <spriteMaterial
             map={glowTex}
             transparent
-            opacity={0.58}
+            opacity={0.62}
             depthWrite={false}
             toneMapped={false}
             blending={THREE.AdditiveBlending}
@@ -806,84 +714,522 @@ function HeroObservatoryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) 
       <MullionedWindow position={[-0.78, 0.92, 0.96]} rotation={[0, -0.68, 0]} glowTex={glowTex} />
       <MullionedWindow position={[0.78, 0.92, 0.96]} rotation={[0, 0.68, 0]} glowTex={glowTex} />
 
-      <CurvedStoneStairs />
+      <group position={[0.15, -0.02, 1.38]}>
+        {Array.from({ length: 7 }).map((_, i) => {
+          const angle = i * 0.14;
+          return (
+            <group key={i} position={[Math.sin(angle) * 0.45, -i * 0.075, i * 0.22]} rotation={[0, angle, 0]}>
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={[0.92, 0.12, 0.26]} />
+                <meshStandardMaterial color={STONE_RISER} roughness={0.92} flatShading />
+              </mesh>
+              <mesh receiveShadow position={[0, 0.065, 0]}>
+                <boxGeometry args={[0.94, 0.03, 0.28]} />
+                <meshStandardMaterial color={STONE_TREAD} roughness={0.88} flatShading />
+              </mesh>
+              <mesh castShadow position={[-0.5, 0.14, 0]}>
+                <boxGeometry args={[0.12, 0.28, 0.28]} />
+                <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
+              </mesh>
+              <mesh castShadow position={[0.5, 0.14, 0]}>
+                <boxGeometry args={[0.12, 0.28, 0.28]} />
+                <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
 
       <BrassGear position={[-1.08, 0.24, 1.56]} rotation={[0.15, 0.25, 0]} radius={0.44} speed={0.45} teeth={10} />
       <BrassGear position={[-1.62, 0.05, 1.24]} rotation={[0.15, 0.35, 0]} radius={0.28} speed={-0.75} teeth={8} />
-      <BrassGear position={[-0.95, -0.78, 1.9]} rotation={[0.45, 0.15, 0]} radius={0.34} speed={0.5} teeth={9} />
-
       <PineTree position={[-1.92, 0, -0.45]} scale={0.92} />
       <PineTree position={[-1.55, 0, -1.2]} scale={0.78} />
       <PineTree position={[1.88, 0, -0.45]} scale={0.9} />
       <PineTree position={[1.5, 0, 1.05]} scale={0.76} />
-      <PineTree position={[1.18, 0, -1.35]} scale={0.74} />
     </group>
   );
 }
 
-function SideShrineLandmark({ variant, glowTex }: { variant: number; glowTex: THREE.CanvasTexture }) {
+function GazeboPavilionLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  const cols = useMemo(() => Array.from({ length: 6 }, (_, i) => (i / 6) * Math.PI * 2), []);
   return (
     <group position={[0, 0.34, 0]}>
-      <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.95, 0.28, 1.85]} />
-        <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
+      <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.5, 1.62, 0.24, 6]} />
+        <meshStandardMaterial color={STONE_TREAD} roughness={0.9} flatShading />
       </mesh>
-      {variant % 2 === 0 ? (
-        <>
-          <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.38, 0.86, 1.2]} />
-            <meshStandardMaterial color={SANDSTONE_SIDE} roughness={0.88} flatShading />
-          </mesh>
-          <mesh position={[0, 1.32, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-            <coneGeometry args={[1.28, 0.56, 4]} />
-            <meshStandardMaterial color={SLATE_ROOF} roughness={0.75} flatShading />
-          </mesh>
-          <MullionedWindow position={[0, 0.62, 0.62]} width={0.32} height={0.44} glowTex={glowTex} />
-          <MullionedWindow position={[-0.4, 0.66, 0.62]} width={0.18} height={0.28} glowTex={glowTex} />
-          <MullionedWindow position={[0.4, 0.66, 0.62]} width={0.18} height={0.28} glowTex={glowTex} />
-        </>
-      ) : (
-        <>
-          <mesh position={[-0.48, 0.82, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.14, 0.16, 1.15, 6]} />
-            <meshStandardMaterial color={SANDSTONE_SIDE} roughness={0.88} flatShading />
-          </mesh>
-          <mesh position={[0.48, 0.82, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.14, 0.16, 1.15, 6]} />
-            <meshStandardMaterial color={SANDSTONE_SIDE} roughness={0.88} flatShading />
-          </mesh>
-          <mesh position={[0, 0.72, -0.1]} castShadow receiveShadow>
-            <boxGeometry args={[0.82, 0.92, 0.78]} />
-            <meshStandardMaterial color={SANDSTONE} roughness={0.88} flatShading />
-          </mesh>
-          <mesh position={[0, 1.48, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-            <coneGeometry args={[1.18, 0.48, 4]} />
-            <meshStandardMaterial color={SLATE_ROOF} roughness={0.75} flatShading />
-          </mesh>
-          <MullionedWindow position={[0, 0.66, 0.31]} width={0.28} height={0.4} glowTex={glowTex} />
-        </>
-      )}
-      {variant === 3 && (
-        <BrassGear position={[0.88, 0.62, 0.56]} radius={0.34} speed={0.65} teeth={9} />
-      )}
-      {variant === 5 && (
-        <Float speed={2.1} floatIntensity={0.2}>
-          <mesh position={[0, 1.98, 0]}>
-            <octahedronGeometry args={[0.2, 0]} />
-            <meshStandardMaterial
-              color={EMISSIVE_DIM}
-              emissive={EMISSIVE_WARM}
-              emissiveIntensity={1.35}
-              toneMapped={false}
-            />
-          </mesh>
-        </Float>
-      )}
-      <PineTree position={[-1.32, 0, -0.35]} scale={0.76} />
-      <PineTree position={[1.34, 0, 0.25]} scale={0.72} />
-      <PineTree position={[-1.08, 0, 0.85]} scale={0.62} />
+      <mesh position={[0, 0.27, 0]} receiveShadow>
+        <cylinderGeometry args={[1.3, 1.38, 0.08, 6]} />
+        <meshStandardMaterial color={SANDSTONE} roughness={0.86} flatShading />
+      </mesh>
+
+      {cols.map((a, idx) => {
+        const x = Math.cos(a) * 1.15;
+        const z = Math.sin(a) * 1.15;
+        return (
+          <group key={idx} position={[x, 0, z]}>
+            <mesh position={[0, 0.96, 0]} castShadow>
+              <cylinderGeometry args={[0.075, 0.095, 1.35, 6]} />
+              <meshStandardMaterial color={SANDSTONE} roughness={0.85} flatShading />
+            </mesh>
+            <mesh position={[0, 1.38, 0]}>
+              <octahedronGeometry args={[0.1, 0]} />
+              <meshStandardMaterial
+                color={EMISSIVE_WARM}
+                emissive={EMISSIVE_WARM}
+                emissiveIntensity={1.6}
+                toneMapped={false}
+              />
+            </mesh>
+            {idx % 2 === 0 && (
+              <sprite position={[0, 1.38, 0]} scale={[0.75, 0.75, 1]}>
+                <spriteMaterial
+                  map={glowTex}
+                  transparent
+                  opacity={0.5}
+                  depthWrite={false}
+                  toneMapped={false}
+                  blending={THREE.AdditiveBlending}
+                />
+              </sprite>
+            )}
+          </group>
+        );
+      })}
+
+      <mesh position={[0, 1.65, 0]} castShadow>
+        <cylinderGeometry args={[1.32, 1.36, 0.14, 6]} />
+        <meshStandardMaterial color={SANDSTONE_SHADE} roughness={0.86} flatShading />
+      </mesh>
+      <mesh position={[0, 2.15, 0]} castShadow>
+        <coneGeometry args={[1.55, 0.92, 6]} />
+        <meshStandardMaterial color={TEAL_ROOF} roughness={0.72} flatShading />
+      </mesh>
+      <mesh position={[0, 2.68, 0]}>
+        <octahedronGeometry args={[0.16, 0]} />
+        <meshStandardMaterial color={BRASS} metalness={0.68} roughness={0.32} />
+      </mesh>
+
+      <group position={[0, 0.56, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.56, 0.44, 0.42]} />
+          <meshStandardMaterial color={TIMBER} roughness={0.9} flatShading />
+        </mesh>
+        <mesh position={[-0.12, 0.28, 0]} rotation={[0.18, 0, -0.25]}>
+          <boxGeometry args={[0.26, 0.05, 0.34]} />
+          <meshStandardMaterial color="#F5EFE4" roughness={0.78} />
+        </mesh>
+        <mesh position={[0.12, 0.28, 0]} rotation={[0.18, 0, 0.25]}>
+          <boxGeometry args={[0.26, 0.05, 0.34]} />
+          <meshStandardMaterial color="#F5EFE4" roughness={0.78} />
+        </mesh>
+      </group>
+
+      <GardenBush position={[-1.45, 0.18, 0.6]} scale={1.05} />
+      <GardenBush position={[1.45, 0.18, -0.5]} scale={0.95} />
+      <GardenBush position={[-1.1, 0.16, -1.2]} scale={0.85} />
+      <PineTree position={[1.55, 0, -1.05]} scale={0.68} />
     </group>
   );
+}
+
+function LibraryTempleLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  return (
+    <group position={[0, 0.34, 0]}>
+      <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.55, 0.24, 2.05]} />
+        <meshStandardMaterial color={STONE_RISER} roughness={0.9} flatShading />
+      </mesh>
+      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.32, 0.16, 1.82]} />
+        <meshStandardMaterial color={STONE_TREAD} roughness={0.88} flatShading />
+      </mesh>
+
+      <mesh position={[0, 1.05, -0.2]} castShadow receiveShadow>
+        <boxGeometry args={[1.95, 1.38, 1.2]} />
+        <meshStandardMaterial color={SANDSTONE_SHADE} roughness={0.88} flatShading />
+      </mesh>
+
+      {[-0.78, -0.26, 0.26, 0.78].map((x) => (
+        <mesh key={x} position={[x, 1.02, 0.64]} castShadow>
+          <cylinderGeometry args={[0.11, 0.13, 1.32, 8]} />
+          <meshStandardMaterial color="#DFCCB0" roughness={0.84} flatShading />
+        </mesh>
+      ))}
+
+      <mesh position={[0, 1.76, 0.08]} castShadow>
+        <boxGeometry args={[2.36, 0.18, 1.78]} />
+        <meshStandardMaterial color={SANDSTONE} roughness={0.85} flatShading />
+      </mesh>
+
+      <mesh position={[0, 2.26, 0.08]} rotation={[0, Math.PI / 2, 0]} castShadow>
+        <coneGeometry args={[1.28, 0.85, 3]} />
+        <meshStandardMaterial color={SLATE_ROOF} roughness={0.72} flatShading />
+      </mesh>
+      <mesh position={[0, 2.18, 0.92]}>
+        <coneGeometry args={[1.25, 0.68, 3]} />
+        <meshStandardMaterial color={SANDSTONE} roughness={0.84} flatShading />
+      </mesh>
+
+      <MullionedWindow position={[0, 1.02, 0.42]} width={0.44} height={0.72} glowTex={glowTex} />
+      <MullionedWindow position={[-0.99, 1.06, -0.2]} rotation={[0, -Math.PI / 2, 0]} width={0.32} height={0.62} glowTex={glowTex} />
+      <MullionedWindow position={[0.99, 1.06, -0.2]} rotation={[0, Math.PI / 2, 0]} width={0.32} height={0.62} glowTex={glowTex} />
+
+      <mesh position={[-1.08, 0.45, 0.72]}>
+        <boxGeometry args={[0.3, 0.14, 0.22]} />
+        <meshStandardMaterial color={COPPER} roughness={0.75} flatShading />
+      </mesh>
+      <mesh position={[-1.06, 0.56, 0.72]} rotation={[0, 0.25, 0]}>
+        <boxGeometry args={[0.26, 0.1, 0.2]} />
+        <meshStandardMaterial color="#F5EFE4" roughness={0.8} />
+      </mesh>
+      <PineTree position={[-1.55, 0, -0.65]} scale={0.74} />
+      <PineTree position={[1.52, 0, -0.58]} scale={0.7} />
+    </group>
+  );
+}
+
+function ClockworkWorkshopLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  return (
+    <group position={[0, 0.34, 0]}>
+      <mesh position={[0, 0.82, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.52, 1.64, 1.38]} />
+        <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
+      </mesh>
+      <mesh position={[0, 2.28, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.22, 1.36, 1.14]} />
+        <meshStandardMaterial color={TIMBER} roughness={0.88} flatShading />
+      </mesh>
+      <mesh position={[0, 3.28, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+        <coneGeometry args={[1.18, 0.96, 4]} />
+        <meshStandardMaterial color={SLATE_ROOF} roughness={0.72} flatShading />
+      </mesh>
+
+      <mesh position={[0.58, 2.85, -0.35]} castShadow>
+        <boxGeometry args={[0.32, 0.95, 0.32]} />
+        <meshStandardMaterial color={BRICK} roughness={0.9} flatShading />
+      </mesh>
+
+      <group position={[0, 2.48, 0.59]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.32, 0.32, 0.08, 16]} />
+          <meshStandardMaterial color={BRASS} metalness={0.65} roughness={0.32} />
+        </mesh>
+        <mesh position={[0, 0, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.25, 0.25, 0.04, 16]} />
+          <meshStandardMaterial
+            color={EMISSIVE_WARM}
+            emissive={EMISSIVE_WARM}
+            emissiveIntensity={1.4}
+            toneMapped={false}
+          />
+        </mesh>
+        <sprite position={[0, 0, 0.14]} scale={[1.1, 1.1, 1]}>
+          <spriteMaterial
+            map={glowTex}
+            transparent
+            opacity={0.48}
+            depthWrite={false}
+            toneMapped={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+      </group>
+
+      <MullionedWindow position={[0, 0.72, 0.7]} width={0.42} height={0.56} glowTex={glowTex} />
+      <MullionedWindow position={[0.78, 1.12, 0]} rotation={[0, Math.PI / 2, 0]} width={0.28} height={0.38} glowTex={glowTex} />
+
+      <BrassGear position={[-0.96, 1.25, 0.2]} rotation={[0, Math.PI / 2, 0]} radius={0.82} speed={0.42} teeth={12} />
+      <BrassGear position={[-0.86, 0.55, 0.65]} rotation={[0, Math.PI / 2, 0]} radius={0.34} speed={-0.95} teeth={8} />
+      <PineTree position={[1.42, 0, -0.58]} scale={0.82} />
+    </group>
+  );
+}
+
+function BeaconSpireLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  const satsRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (satsRef.current) satsRef.current.rotation.y = clock.getElapsedTime() * 0.48;
+  });
+
+  return (
+    <group position={[0, 0.34, 0]}>
+      <mesh position={[0, 0.38, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.18, 1.48, 0.76, 8]} />
+        <meshStandardMaterial color={STONE_WALL} roughness={0.9} flatShading />
+      </mesh>
+      <mesh position={[0, 1.32, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.84, 1.06, 1.18, 8]} />
+        <meshStandardMaterial color={SANDSTONE} roughness={0.86} flatShading />
+      </mesh>
+      <mesh position={[0, 2.28, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.56, 0.74, 0.85, 8]} />
+        <meshStandardMaterial color={SANDSTONE_SHADE} roughness={0.86} flatShading />
+      </mesh>
+
+      <mesh position={[0, 2.75, 0]}>
+        <cylinderGeometry args={[0.66, 0.62, 0.14, 8]} />
+        <meshStandardMaterial color={BRASS} metalness={0.68} roughness={0.32} flatShading />
+      </mesh>
+      <mesh position={[0, 3.12, 0]}>
+        <cylinderGeometry args={[0.42, 0.48, 0.62, 8]} />
+        <meshStandardMaterial
+          color={EMISSIVE_WARM}
+          emissive={EMISSIVE_WARM}
+          emissiveIntensity={1.65}
+          toneMapped={false}
+        />
+      </mesh>
+      <sprite position={[0, 3.12, 0]} scale={[2.8, 2.8, 1]}>
+        <spriteMaterial
+          map={glowTex}
+          transparent
+          opacity={0.68}
+          depthWrite={false}
+          toneMapped={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
+      <mesh position={[0, 3.68, 0]} castShadow>
+        <coneGeometry args={[0.62, 0.64, 8]} />
+        <meshStandardMaterial color={COPPER} metalness={0.65} roughness={0.34} flatShading />
+      </mesh>
+
+      <MullionedWindow position={[0, 1.28, 0.94]} width={0.28} height={0.44} glowTex={glowTex} />
+      <MullionedWindow position={[0.78, 1.28, 0.5]} rotation={[0, 1.0, 0]} width={0.24} height={0.4} glowTex={glowTex} />
+      <MullionedWindow position={[-0.78, 1.28, 0.5]} rotation={[0, -1.0, 0]} width={0.24} height={0.4} glowTex={glowTex} />
+
+      <group ref={satsRef} position={[0, 3.18, 0]}>
+        {[0, 1, 2, 3].map((i) => {
+          const a = (i / 4) * Math.PI * 2;
+          const isIce = i % 2 === 0;
+          return (
+            <group key={i} position={[Math.cos(a) * 1.48, Math.sin(i * 1.7) * 0.25, Math.sin(a) * 1.48]}>
+              <mesh>
+                <octahedronGeometry args={[0.16, 0]} />
+                <meshStandardMaterial
+                  color={isIce ? EMISSIVE_ICE : EMISSIVE_AMBER}
+                  emissive={isIce ? EMISSIVE_ICE : EMISSIVE_AMBER}
+                  emissiveIntensity={1.5}
+                  toneMapped={false}
+                />
+              </mesh>
+              <mesh rotation={[Math.PI / 2, 0.3, 0]}>
+                <torusGeometry args={[0.25, 0.02, 6, 16]} />
+                <meshBasicMaterial color={BRASS} transparent opacity={0.75} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+
+      <PineTree position={[-1.5, 0, -0.45]} scale={0.74} />
+      <PineTree position={[1.48, 0, -0.52]} scale={0.7} />
+    </group>
+  );
+}
+
+function CrystalOrreryLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  const coreRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (coreRef.current) {
+      coreRef.current.rotation.y = t * 0.65;
+      coreRef.current.rotation.x = Math.sin(t * 0.8) * 0.2;
+    }
+    if (ringRef.current) {
+      ringRef.current.rotation.z = t * 0.4;
+      ringRef.current.rotation.x = 0.6 + Math.sin(t * 0.3) * 0.15;
+    }
+  });
+
+  return (
+    <group position={[0, 0.34, 0]}>
+      <mesh position={[0, 0.12, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[1.68, 1.82, 0.24, 14]} />
+        <meshStandardMaterial color={STONE_TREAD} roughness={0.88} flatShading />
+      </mesh>
+      <mesh position={[0, 0.26, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.18, 0.05, 8, 28]} />
+        <meshStandardMaterial color={BRASS} metalness={0.68} roughness={0.32} />
+      </mesh>
+
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2;
+        const ice = i % 2 === 0;
+        const col = ice ? EMISSIVE_ICE : EMISSIVE_AMBER;
+        return (
+          <group
+            key={i}
+            position={[Math.cos(a) * 1.18, 0.24, Math.sin(a) * 1.18]}
+            rotation={[Math.sin(a) * -0.18, -a, Math.cos(a) * 0.18]}
+          >
+            <mesh position={[0, 0.65 + (i % 2) * 0.18, 0]} castShadow>
+              <coneGeometry args={[0.24, 1.35 + (i % 2) * 0.3, 5]} />
+              <meshStandardMaterial
+                color={col}
+                emissive={col}
+                emissiveIntensity={1.25}
+                toneMapped={false}
+                flatShading
+              />
+            </mesh>
+            <sprite position={[0, 0.85, 0]} scale={[1.2, 1.2, 1]}>
+              <spriteMaterial
+                map={glowTex}
+                color={col}
+                transparent
+                opacity={0.42}
+                depthWrite={false}
+                toneMapped={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </sprite>
+          </group>
+        );
+      })}
+
+      <Float speed={2.2} floatIntensity={0.28}>
+        <group position={[0, 1.65, 0]}>
+          <mesh ref={coreRef}>
+            <octahedronGeometry args={[0.48, 0]} />
+            <meshStandardMaterial
+              color="#FFF4D6"
+              emissive={EMISSIVE_ICE}
+              emissiveIntensity={1.5}
+              toneMapped={false}
+              flatShading
+            />
+          </mesh>
+          <mesh ref={ringRef}>
+            <torusGeometry args={[0.78, 0.035, 8, 32]} />
+            <meshStandardMaterial color={BRASS} metalness={0.72} roughness={0.28} />
+          </mesh>
+          <sprite scale={[2.6, 2.6, 1]}>
+            <spriteMaterial
+              map={glowTex}
+              color="#C8E7FF"
+              transparent
+              opacity={0.6}
+              depthWrite={false}
+              toneMapped={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </sprite>
+        </group>
+      </Float>
+    </group>
+  );
+}
+
+function LighthouseLandmark({ glowTex }: { glowTex: THREE.CanvasTexture }) {
+  const beamRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (beamRef.current) beamRef.current.rotation.y = clock.getElapsedTime() * 1.1;
+  });
+
+  return (
+    <group position={[0, 0.34, 0]}>
+      <group position={[-0.25, 0, 0]}>
+        <mesh position={[0, 1.38, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.42, 0.78, 2.76, 10]} />
+          <meshStandardMaterial color={SANDSTONE} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[0, 1.75, 0]}>
+          <cylinderGeometry args={[0.58, 0.62, 0.42, 10]} />
+          <meshStandardMaterial color={COPPER} roughness={0.6} flatShading />
+        </mesh>
+        <mesh position={[0, 2.78, 0]}>
+          <cylinderGeometry args={[0.56, 0.48, 0.14, 10]} />
+          <meshStandardMaterial color={CORNICE} roughness={0.72} flatShading />
+        </mesh>
+        <mesh position={[0, 3.06, 0]}>
+          <cylinderGeometry args={[0.38, 0.38, 0.46, 8]} />
+          <meshStandardMaterial
+            color={EMISSIVE_WARM}
+            emissive={EMISSIVE_WARM}
+            emissiveIntensity={1.7}
+            toneMapped={false}
+          />
+        </mesh>
+        <sprite position={[0, 3.06, 0]} scale={[2.6, 2.6, 1]}>
+          <spriteMaterial
+            map={glowTex}
+            transparent
+            opacity={0.72}
+            depthWrite={false}
+            toneMapped={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+        <mesh position={[0, 3.5, 0]} castShadow>
+          <coneGeometry args={[0.52, 0.48, 8]} />
+          <meshStandardMaterial color={COPPER} metalness={0.65} roughness={0.35} flatShading />
+        </mesh>
+
+        <group ref={beamRef} position={[0, 3.06, 0]}>
+          <mesh position={[1.9, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <coneGeometry args={[0.72, 3.6, 12, 1, true]} />
+            <meshBasicMaterial
+              color="#FFE599"
+              transparent
+              opacity={0.12}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
+      </group>
+
+      <group position={[0.92, 0.38, 0.25]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.88, 0.72, 0.78]} />
+          <meshStandardMaterial color={SANDSTONE_SHADE} roughness={0.88} flatShading />
+        </mesh>
+        <mesh position={[0, 0.54, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[0.76, 0.42, 4]} />
+          <meshStandardMaterial color={SLATE_ROOF} roughness={0.75} flatShading />
+        </mesh>
+        <MullionedWindow position={[0, 0.02, 0.4]} width={0.28} height={0.38} glowTex={glowTex} />
+      </group>
+
+      <group position={[0.85, 1.05, -0.58]} rotation={[-0.45, -0.55, 0.2]}>
+        <mesh position={[0, -0.35, 0]}>
+          <cylinderGeometry args={[0.05, 0.07, 0.75, 6]} />
+          <meshStandardMaterial color={BRASS_DARK} metalness={0.65} roughness={0.38} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <sphereGeometry args={[0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.42]} />
+          <meshStandardMaterial color={BRASS} metalness={0.68} roughness={0.32} side={THREE.DoubleSide} flatShading />
+        </mesh>
+      </group>
+
+      <PineTree position={[-1.38, 0, 0.55]} scale={0.78} />
+    </group>
+  );
+}
+
+function IslandBuilding({ index, glowTex }: { index: number; glowTex: THREE.CanvasTexture }) {
+  switch (index) {
+    case 0:
+      return <GrandObservatoryLandmark glowTex={glowTex} />;
+    case 1:
+      return <GazeboPavilionLandmark glowTex={glowTex} />;
+    case 2:
+      return <LibraryTempleLandmark glowTex={glowTex} />;
+    case 3:
+      return <ClockworkWorkshopLandmark glowTex={glowTex} />;
+    case 4:
+      return <BeaconSpireLandmark glowTex={glowTex} />;
+    case 5:
+      return <CrystalOrreryLandmark glowTex={glowTex} />;
+    case 6:
+      return <LighthouseLandmark glowTex={glowTex} />;
+    default:
+      return null;
+  }
 }
 
 function ProjectPins({
@@ -914,7 +1260,7 @@ function ProjectPins({
               color="#E8CE96"
               lineWidth={isSelected ? 1.25 : 0.9}
               transparent
-              opacity={isSelected ? 0.9 : 0.72}
+              opacity={isSelected ? 0.92 : 0.72}
             />
             <sprite
               position={pin.star}
@@ -952,9 +1298,7 @@ function ProjectPins({
               >
                 <span className="mr-1 text-[#F3D38C]">✦</span>
                 <span className="font-semibold">{pin.shortName}</span>
-                {!isMobile && (
-                  <span className="ml-1 text-[#A6ACBC]">— {pin.tag}</span>
-                )}
+                {!isMobile && <span className="ml-1 text-[#A6ACBC]">— {pin.tag}</span>}
               </button>
             </Html>
           </group>
@@ -966,7 +1310,7 @@ function ProjectPins({
 
 function FloatingIsland({
   stop,
-  position,
+  config,
   active,
   isMobile,
   isCoarsePointer,
@@ -978,7 +1322,7 @@ function FloatingIsland({
   onSelect,
 }: {
   stop: StopMeta;
-  position: [number, number, number];
+  config: (typeof ISLAND_CONFIGS)[number];
   active: boolean;
   isMobile: boolean;
   isCoarsePointer: boolean;
@@ -995,10 +1339,9 @@ function FloatingIsland({
   const ringRef = useRef<THREE.Mesh>(null);
   const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
-  const isHero = stop.id === 'projects' || stop.id === 'home';
   const rockGeo = useMemo(
-    () => createFacetedClayRock(isHero ? 2.75 : 2.35, 1, stop.index + 1, 0.78),
-    [isHero, stop.index]
+    () => createFacetedClayRock(config.rockRadius, stop.index + 1, config.squashY),
+    [config.rockRadius, config.squashY, stop.index]
   );
 
   useEffect(() => {
@@ -1015,9 +1358,9 @@ function FloatingIsland({
 
     if (groupRef.current) {
       groupRef.current.position.y =
-        position[1] +
+        config.pos[1] +
         liftRef.current +
-        Math.sin(clock.getElapsedTime() * 0.7 + stop.index * 1.15) * 0.14;
+        Math.sin(clock.getElapsedTime() * 0.72 + stop.index * 1.15) * 0.14;
     }
 
     const pulse = arrivalRef.current;
@@ -1033,10 +1376,15 @@ function FloatingIsland({
     }
   });
 
+  const plateauTop = config.rockRadius * 0.88;
+  const plateauSide = config.rockRadius * 0.96;
+
   return (
     <group
       ref={groupRef}
-      position={position}
+      position={config.pos}
+      scale={config.scale}
+      rotation={[0, config.rotY, 0]}
       onClick={(e) => {
         if (e.delta > 6) return;
         e.stopPropagation();
@@ -1064,7 +1412,7 @@ function FloatingIsland({
         <ringGeometry args={[2.3, 2.52, 36]} />
         <meshBasicMaterial
           ref={ringMatRef}
-          color="#F2D69B"
+          color="#E8C988"
           transparent
           opacity={0}
           side={THREE.DoubleSide}
@@ -1078,19 +1426,15 @@ function FloatingIsland({
         <meshStandardMaterial vertexColors roughness={0.94} flatShading />
       </mesh>
       <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[isHero ? 2.48 : 2.12, isHero ? 2.66 : 2.28, 0.3, 12]} />
-        <meshStandardMaterial color={GRASS_SHADE} roughness={0.9} flatShading />
+        <cylinderGeometry args={[plateauSide * 0.94, plateauSide, 0.3, 12]} />
+        <meshStandardMaterial color={GRASS_SIDE} roughness={0.9} flatShading />
       </mesh>
       <mesh position={[0, 0.31, 0]} receiveShadow>
-        <cylinderGeometry args={[isHero ? 2.18 : 1.88, isHero ? 2.4 : 2.04, 0.08, 12]} />
-        <meshStandardMaterial color={active || hovered ? GRASS_LIT : GRASS_MAIN} roughness={0.88} flatShading />
+        <cylinderGeometry args={[plateauTop * 0.92, plateauTop, 0.08, 12]} />
+        <meshStandardMaterial color={active || hovered ? GRASS_EDGE : GRASS_MAIN} roughness={0.88} flatShading />
       </mesh>
 
-      {isHero ? (
-        <HeroObservatoryLandmark glowTex={glowTex} />
-      ) : (
-        <SideShrineLandmark variant={stop.index} glowTex={glowTex} />
-      )}
+      <IslandBuilding index={stop.index} glowTex={glowTex} />
 
       {stop.id === 'projects' && (
         <ProjectPins
@@ -1103,8 +1447,8 @@ function FloatingIsland({
       )}
 
       {!isCoarsePointer && hovered && !active && (
-        <Html position={[0, 3.8, 0]} center distanceFactor={18} zIndexRange={[10, 0]}>
-          <span className="pointer-events-none whitespace-nowrap rounded-full border border-[#E8CA8A]/45 bg-[#181F33]/92 px-2.5 py-1 font-mono text-[9.5px] tracking-[0.14em] text-[#F5EFE4] uppercase backdrop-blur-md">
+        <Html position={[0, 3.85, 0]} center distanceFactor={18} zIndexRange={[10, 0]}>
+          <span className="pointer-events-none whitespace-nowrap rounded-full border border-[#E8CA8A]/45 bg-[#141B2D]/92 px-2.5 py-1 font-mono text-[9.5px] tracking-[0.14em] text-[#F5EFE4] uppercase backdrop-blur-md">
             {stop.shortLabel}
           </span>
         </Html>
@@ -1113,7 +1457,7 @@ function FloatingIsland({
   );
 }
 
-function MultiTiltOrbits({
+function LuminousOrbits({
   activeIndex,
   glowTex,
   arrivalRef,
@@ -1122,9 +1466,11 @@ function MultiTiltOrbits({
   glowTex: THREE.CanvasTexture;
   arrivalRef: RefObject<ArrivalPulse>;
 }) {
-  const moon1Ref = useRef<THREE.Group>(null);
-  const moon2Ref = useRef<THREE.Group>(null);
-  const moon3Ref = useRef<THREE.Group>(null);
+  const m1 = useRef<THREE.Group>(null);
+  const m2 = useRef<THREE.Group>(null);
+  const m3 = useRef<THREE.Group>(null);
+  const m4 = useRef<THREE.Group>(null);
+  const m5 = useRef<THREE.Group>(null);
   const cometRef = useRef<THREE.Group>(null);
   const uFromRef = useRef(activeIndex / STOPS.length);
   const uDeltaRef = useRef(0);
@@ -1133,9 +1479,9 @@ function MultiTiltOrbits({
   const prevIdxRef = useRef(activeIndex);
 
   const { curve, mainTubeGeo } = useMemo(() => {
-    const pts = ISLAND_POSITIONS.map(([x, y, z]) => new THREE.Vector3(x, y + 0.35, z));
+    const pts = ISLAND_CONFIGS.map((cfg) => new THREE.Vector3(cfg.pos[0], cfg.pos[1] + 0.3, cfg.pos[2]));
     const c = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.55);
-    const tg = new THREE.TubeGeometry(c, 128, 0.032, 6, true);
+    const tg = new THREE.TubeGeometry(c, 128, 0.042, 6, true);
     return { curve: c, mainTubeGeo: tg };
   }, []);
 
@@ -1161,18 +1507,11 @@ function MultiTiltOrbits({
     const t = clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
 
-    if (moon1Ref.current) {
-      const a = t * 0.16;
-      moon1Ref.current.position.set(Math.cos(a) * 14.5, Math.sin(a) * 2.2, Math.sin(a) * 14.5);
-    }
-    if (moon2Ref.current) {
-      const a = -t * 0.11 + 2.1;
-      moon2Ref.current.position.set(Math.cos(a) * 12.2, Math.sin(a) * 4.1, Math.sin(a) * 12.2);
-    }
-    if (moon3Ref.current) {
-      const a = t * 0.22 + 4.2;
-      moon3Ref.current.position.set(Math.cos(a) * 10.6, Math.cos(a) * 1.4, Math.sin(a) * 10.6);
-    }
+    if (m1.current) m1.current.position.set(Math.cos(t * 0.16) * 14.8, Math.sin(t * 0.16) * 2.1, Math.sin(t * 0.16) * 14.8);
+    if (m2.current) m2.current.position.set(Math.cos(-t * 0.12 + 1.8) * 12.6, Math.sin(-t * 0.12 + 1.8) * 3.8, Math.sin(-t * 0.12 + 1.8) * 12.6);
+    if (m3.current) m3.current.position.set(Math.cos(t * 0.2 + 3.6) * 10.6, Math.cos(t * 0.2 + 3.6) * 1.4, Math.sin(t * 0.2 + 3.6) * 10.6);
+    if (m4.current) m4.current.position.set(Math.cos(-t * 0.18 + 5.1) * 14.8, Math.sin(-t * 0.18 + 5.1) * 2.1, Math.sin(-t * 0.18 + 5.1) * 14.8);
+    if (m5.current) m5.current.position.set(Math.cos(t * 0.14 + 0.7) * 12.6, Math.sin(t * 0.14 + 0.7) * 3.8, Math.sin(t * 0.14 + 0.7) * 12.6);
 
     if (travelRef.current.active) {
       travelRef.current.time += dt;
@@ -1191,53 +1530,64 @@ function MultiTiltOrbits({
       const lift = travelRef.current.active
         ? Math.sin(Math.min(1, travelRef.current.time / travelRef.current.duration) * Math.PI) * 1.8
         : 0;
-      cometRef.current.position.set(pt.x, pt.y + 1.8 + lift, pt.z);
+      cometRef.current.position.set(pt.x, pt.y + 1.85 + lift, pt.z);
     }
   });
 
   return (
     <group>
       <mesh geometry={mainTubeGeo}>
-        <meshBasicMaterial color="#C8A870" transparent opacity={0.42} depthWrite={false} />
+        <meshBasicMaterial color="#D9B878" transparent opacity={0.62} depthWrite={false} />
       </mesh>
-
-      <mesh rotation={[Math.PI / 2 - 0.16, 0.12, 0.08]}>
-        <torusGeometry args={[14.5, 0.032, 8, 96]} />
-        <meshBasicMaterial color="#F2D69B" transparent opacity={0.34} depthWrite={false} />
+      <mesh rotation={[Math.PI / 2 - 0.14, 0.12, 0.08]}>
+        <torusGeometry args={[14.8, 0.045, 8, 96]} />
+        <meshBasicMaterial color="#E8C988" transparent opacity={0.58} depthWrite={false} />
       </mesh>
-
-      <mesh rotation={[Math.PI / 2 + 0.34, -0.18, 0.22]}>
-        <torusGeometry args={[12.2, 0.025, 8, 96]} />
-        <meshBasicMaterial color="#C8A870" transparent opacity={0.28} depthWrite={false} />
+      <mesh rotation={[Math.PI / 2 + 0.31, -0.18, 0.22]}>
+        <torusGeometry args={[12.6, 0.036, 8, 96]} />
+        <meshBasicMaterial color="#D9B878" transparent opacity={0.56} depthWrite={false} />
       </mesh>
-
       <mesh rotation={[Math.PI / 2 - 0.1, 0.08, -0.14]}>
-        <torusGeometry args={[10.6, 0.022, 8, 84]} />
-        <meshBasicMaterial color="#6D5B42" transparent opacity={0.36} depthWrite={false} />
+        <torusGeometry args={[10.6, 0.032, 8, 84]} />
+        <meshBasicMaterial color="#E8C988" transparent opacity={0.55} depthWrite={false} />
       </mesh>
 
-      <group ref={moon1Ref}>
+      <group ref={m1}>
         <mesh>
-          <dodecahedronGeometry args={[0.38, 1]} />
-          <meshStandardMaterial color="#BFA78A" roughness={0.85} flatShading />
+          <dodecahedronGeometry args={[0.42, 1]} />
+          <meshStandardMaterial color="#C8AE90" roughness={0.85} flatShading />
         </mesh>
         <mesh rotation={[Math.PI / 2 - 0.45, 0.2, 0]}>
-          <ringGeometry args={[0.52, 0.72, 24]} />
-          <meshBasicMaterial color="#DCD0B8" side={THREE.DoubleSide} transparent opacity={0.62} />
+          <ringGeometry args={[0.56, 0.78, 24]} />
+          <meshBasicMaterial color="#E2D6BE" side={THREE.DoubleSide} transparent opacity={0.72} />
         </mesh>
       </group>
-
-      <group ref={moon2Ref}>
+      <group ref={m2}>
+        <mesh>
+          <dodecahedronGeometry args={[0.28, 0]} />
+          <meshStandardMaterial color="#7A819A" roughness={0.88} flatShading />
+        </mesh>
+      </group>
+      <group ref={m3}>
+        <mesh>
+          <dodecahedronGeometry args={[0.22, 0]} />
+          <meshStandardMaterial color="#E2D6BE" roughness={0.85} flatShading />
+        </mesh>
+      </group>
+      <group ref={m4}>
         <mesh>
           <dodecahedronGeometry args={[0.26, 0]} />
-          <meshStandardMaterial color="#6E748B" roughness={0.88} flatShading />
+          <meshStandardMaterial color="#C8AE90" roughness={0.85} flatShading />
         </mesh>
       </group>
-
-      <group ref={moon3Ref}>
+      <group ref={m5}>
         <mesh>
-          <dodecahedronGeometry args={[0.18, 0]} />
-          <meshStandardMaterial color="#DCD0B8" roughness={0.85} flatShading />
+          <dodecahedronGeometry args={[0.3, 1]} />
+          <meshStandardMaterial color="#7A819A" roughness={0.86} flatShading />
+        </mesh>
+        <mesh rotation={[Math.PI / 2 - 0.3, -0.25, 0]}>
+          <ringGeometry args={[0.42, 0.56, 20]} />
+          <meshBasicMaterial color="#E2D6BE" side={THREE.DoubleSide} transparent opacity={0.62} />
         </mesh>
       </group>
 
@@ -1246,7 +1596,7 @@ function MultiTiltOrbits({
           <octahedronGeometry args={[0.18, 0]} />
           <meshBasicMaterial color="#FFF0BF" toneMapped={false} />
         </mesh>
-        <sprite scale={[1.6, 1.6, 1]}>
+        <sprite scale={[1.65, 1.65, 1]}>
           <spriteMaterial
             map={glowTex}
             transparent
@@ -1264,36 +1614,48 @@ function MultiTiltOrbits({
 function SceneWorld({
   mode,
   activeIndex,
-  drawerOpen,
+  isPanelOpen,
   resetCount,
   lockTarget = true,
   selectedProjectIndex,
-  skyResetCount,
   isMobile,
   onSelectStop,
   onSelectProject,
   onTelemetry,
-}: Scene3DProps & { skyResetCount: number; isMobile: boolean }) {
+}: Scene3DProps & { isMobile: boolean }) {
   const { camera, size } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const parallaxRef = useRef<THREE.Group>(null);
   const arrivalRef = useRef<ArrivalPulse>({ index: -1, time: 10 });
   const isTransitioningRef = useRef(true);
-  const telemetryClockRef = useRef(0);
+  const transitionStartRef = useRef(0);
+  const lastEmitTimeRef = useRef(0);
+  const lastTelemetryRef = useRef<CameraTelemetry>({ az: '', alt: '', fov: -1 });
   const [internalProjectIdx, setInternalProjectIdx] = useState(0);
   const activeProjectIdx = selectedProjectIndex ?? internalProjectIdx;
 
-  const glowTex = useMemo(() => createSharedGlowTexture(), []);
-  const auraTex = useMemo(() => createAuraTexture(), []);
+  const skyTex = useMemo(() => createSkyTexture(), []);
+  const glowTex = useMemo(() => createGlowTexture(), []);
   const starTex = useMemo(() => createStarBurstTexture(), []);
+  const touchesConfig = useMemo(
+    () => ({ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE }),
+    []
+  );
+
+  const tmpOutward = useMemo(() => new THREE.Vector3(), []);
+  const tmpTangent = useMemo(() => new THREE.Vector3(), []);
+  const tmpForward = useMemo(() => new THREE.Vector3(), []);
+  const tmpRight = useMemo(() => new THREE.Vector3(), []);
+  const tmpUp = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const tmpMid = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
     return () => {
+      skyTex.dispose();
       glowTex.dispose();
-      auraTex.dispose();
       starTex.dispose();
     };
-  }, [glowTex, auraTex, starTex]);
+  }, [skyTex, glowTex, starTex]);
 
   const isCoarsePointer = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
@@ -1306,13 +1668,11 @@ function SceneWorld({
   const endCamRef = useRef(new THREE.Vector3(0, 14, 34));
   const startTargetRef = useRef(new THREE.Vector3(0, 0.2, 0));
   const endTargetRef = useRef(new THREE.Vector3(0, 0.2, 0));
-  const animRef = useRef({ time: 0, duration: 1.05 });
+  const animDurationRef = useRef(1.05);
 
   const lastResetRef = useRef(resetCount);
-  const lastSkyResetRef = useRef(skyResetCount);
   const prevModeRef = useRef(mode);
   const prevIndexRef = useRef(activeIndex);
-  const prevDrawerRef = useRef(drawerOpen);
   const prevLockRef = useRef(lockTarget);
   const didInitRef = useRef(false);
 
@@ -1326,7 +1686,7 @@ function SceneWorld({
     return THREE.MathUtils.clamp(Math.max(distH, distV, 24), 24, cap);
   }, [size.width, size.height, isPortrait]);
 
-  const computeAndStartTransition = (toOverview: boolean) => {
+  const startTransition = (toOverview: boolean) => {
     const controls = controlsRef.current;
     startCamRef.current.copy(camera.position);
     if (controls) {
@@ -1341,95 +1701,81 @@ function SceneWorld({
       endCamRef.current.set(0, dist * (isPortrait ? 0.52 : 0.4), dist * 0.88);
       endTargetRef.current.set(0, targetY, 0);
     } else {
-      const pos = getIslandPos(activeIndex);
+      const cfg = ISLAND_CONFIGS[activeIndex] ?? ISLAND_CONFIGS[0];
       const shot = HERO_SHOTS[activeIndex] ?? HERO_SHOTS[0];
-      const outward = new THREE.Vector3(pos[0], 0, pos[2]).normalize();
-      const tangent = new THREE.Vector3(-outward.z, 0, outward.x);
+      tmpOutward.set(cfg.pos[0], 0, cfg.pos[2]).normalize();
+      tmpTangent.set(-tmpOutward.z, 0, tmpOutward.x);
 
-      const camPos = new THREE.Vector3(
-        pos[0] + outward.x * shot.dist + tangent.x * shot.side,
-        pos[1] + shot.elev,
-        pos[2] + outward.z * shot.dist + tangent.z * shot.side
+      endCamRef.current.set(
+        cfg.pos[0] + tmpOutward.x * shot.dist + tmpTangent.x * shot.side,
+        cfg.pos[1] + shot.elev,
+        cfg.pos[2] + tmpOutward.z * shot.dist + tmpTangent.z * shot.side
       );
+      endTargetRef.current.set(cfg.pos[0], cfg.pos[1] + shot.lookY, cfg.pos[2]);
 
-      const target = new THREE.Vector3(pos[0], pos[1] + shot.lookY, pos[2]);
-      if (drawerOpen) {
+      if (isPanelOpen) {
         if (isPortrait) {
-          target.y -= 1.45;
+          endTargetRef.current.y -= 1.45;
         } else {
-          const forward = new THREE.Vector3().subVectors(target, camPos).normalize();
-          const camRight = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-          target.addScaledVector(camRight, 2.25);
-          camPos.addScaledVector(camRight, 0.85);
+          tmpForward.subVectors(endTargetRef.current, endCamRef.current).normalize();
+          tmpRight.crossVectors(tmpForward, tmpUp).normalize();
+          endTargetRef.current.addScaledVector(tmpRight, 2.2);
+          endCamRef.current.addScaledVector(tmpRight, 0.85);
         }
       }
-
-      endCamRef.current.copy(camPos);
-      endTargetRef.current.copy(target);
     }
 
     const chord = startCamRef.current.distanceTo(endCamRef.current);
     midArcRef.current.addVectors(startCamRef.current, endCamRef.current).multiplyScalar(0.5);
-    const outMid = new THREE.Vector3(midArcRef.current.x, 0, midArcRef.current.z);
-    if (outMid.lengthSq() > 0.01) outMid.normalize();
+    tmpMid.set(midArcRef.current.x, 0, midArcRef.current.z);
+    if (tmpMid.lengthSq() > 0.01) tmpMid.normalize();
     midArcRef.current.y += THREE.MathUtils.clamp(chord * 0.25, 2.2, 7.6);
-    midArcRef.current.addScaledVector(outMid, THREE.MathUtils.clamp(chord * 0.12, 0.8, 3.8));
+    midArcRef.current.addScaledVector(tmpMid, THREE.MathUtils.clamp(chord * 0.12, 0.8, 3.8));
 
-    animRef.current.time = 0;
-    animRef.current.duration = toOverview ? 0.95 : 1.05;
+    transitionStartRef.current = performance.now();
+    animDurationRef.current = toOverview ? 0.95 : 1.05;
     isTransitioningRef.current = true;
   };
 
   useEffect(() => {
     if (!didInitRef.current) {
       didInitRef.current = true;
-      computeAndStartTransition(mode === 'landing' || !lockTarget);
+      startTransition(mode === 'landing' || !lockTarget);
       return;
     }
 
     if (lastResetRef.current !== resetCount) {
       lastResetRef.current = resetCount;
-      computeAndStartTransition(true);
-      return;
-    }
-
-    if (lastSkyResetRef.current !== skyResetCount) {
-      lastSkyResetRef.current = skyResetCount;
-      computeAndStartTransition(true);
+      startTransition(true);
       return;
     }
 
     const modeChanged = prevModeRef.current !== mode;
     const indexChanged = prevIndexRef.current !== activeIndex;
-    const drawerClosed = prevDrawerRef.current && !drawerOpen;
-    const drawerOpened = !prevDrawerRef.current && drawerOpen;
     const lockChanged = prevLockRef.current !== lockTarget;
 
     prevModeRef.current = mode;
     prevIndexRef.current = activeIndex;
-    prevDrawerRef.current = drawerOpen;
     prevLockRef.current = lockTarget;
 
     if (modeChanged && mode === 'landing') {
-      computeAndStartTransition(true);
+      startTransition(true);
     } else if (lockChanged && !lockTarget && mode === 'journey') {
-      computeAndStartTransition(true);
+      startTransition(true);
     } else if (lockChanged && lockTarget && mode === 'journey') {
-      computeAndStartTransition(false);
-    } else if (drawerClosed && mode === 'journey') {
-      computeAndStartTransition(true);
-    } else if (modeChanged || indexChanged || drawerOpened) {
-      computeAndStartTransition(!lockTarget);
+      startTransition(false);
+    } else if (modeChanged || indexChanged) {
+      startTransition(!lockTarget);
     }
-  }, [mode, activeIndex, drawerOpen, resetCount, skyResetCount, lockTarget]);
+  }, [mode, activeIndex, resetCount, lockTarget]);
 
-  useFrame(({ pointer, clock }, delta) => {
+  useFrame(({ pointer }, delta) => {
     const dt = Math.min(delta, 0.05);
     arrivalRef.current.time += dt;
 
     if (parallaxRef.current && !isCoarsePointer) {
-      const targetRx = THREE.MathUtils.clamp(pointer.y * 0.035, -0.035, 0.035);
-      const targetRy = THREE.MathUtils.clamp(pointer.x * 0.055, -0.055, 0.055);
+      const targetRx = THREE.MathUtils.clamp(pointer.y * 0.032, -0.032, 0.032);
+      const targetRy = THREE.MathUtils.clamp(pointer.x * 0.052, -0.052, 0.052);
       parallaxRef.current.rotation.x = THREE.MathUtils.lerp(
         parallaxRef.current.rotation.x,
         targetRx,
@@ -1444,8 +1790,8 @@ function SceneWorld({
 
     const controls = controlsRef.current;
     if (controls && isTransitioningRef.current) {
-      animRef.current.time += dt;
-      const raw = Math.min(1, animRef.current.time / animRef.current.duration);
+      const elapsedSec = (performance.now() - transitionStartRef.current) / 1000;
+      const raw = Math.min(1, elapsedSec / animDurationRef.current);
       const e = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
       const inv = 1 - e;
 
@@ -1457,27 +1803,31 @@ function SceneWorld({
       controls.target.lerpVectors(startTargetRef.current, endTargetRef.current, e);
       controls.update();
 
-      if (
-        raw >= 1 ||
-        (camera.position.distanceTo(endCamRef.current) < 0.06 &&
-          controls.target.distanceTo(endTargetRef.current) < 0.06)
-      ) {
+      const camDist = camera.position.distanceTo(endCamRef.current);
+      const targetDist = controls.target.distanceTo(endTargetRef.current);
+      if ((camDist < 0.08 && targetDist < 0.08) || elapsedSec > 1.4) {
         isTransitioningRef.current = false;
       }
     }
 
     if (onTelemetry && controls) {
-      const now = clock.getElapsedTime();
-      if (now - telemetryClockRef.current >= 0.12) {
-        telemetryClockRef.current = now;
+      const now = performance.now();
+      if (now - lastEmitTimeRef.current >= 200) {
+        lastEmitTimeRef.current = now;
         const dx = camera.position.x - controls.target.x;
         const dy = camera.position.y - controls.target.y;
         const dz = camera.position.z - controls.target.z;
-        const horiz = Math.sqrt(dx * dx + dz * dz);
-        const az = ((THREE.MathUtils.radToDeg(Math.atan2(dx, dz)) % 360) + 360) % 360;
-        const alt = THREE.MathUtils.radToDeg(Math.atan2(dy, Math.max(0.001, horiz)));
-        const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 42;
-        onTelemetry({ az, alt, fov });
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const az = (((THREE.MathUtils.radToDeg(Math.atan2(dx, dz)) + 360) % 360)).toFixed(1);
+        const alt = THREE.MathUtils.radToDeg(
+          Math.asin(THREE.MathUtils.clamp(dy / Math.max(dist, 0.001), -1, 1))
+        ).toFixed(1);
+        const fov = Math.round(camera instanceof THREE.PerspectiveCamera ? camera.fov : 42);
+        const prev = lastTelemetryRef.current;
+        if (prev.az !== az || prev.alt !== alt || prev.fov !== fov) {
+          lastTelemetryRef.current = { az, alt, fov };
+          onTelemetry({ az, alt, fov });
+        }
       }
     }
   });
@@ -1489,17 +1839,19 @@ function SceneWorld({
 
   return (
     <>
-      <color attach="background" args={['#0D1122']} />
-      <SkyDome />
-      <TwilightAura auraTex={auraTex} />
-      <fog attach="fog" args={['#111528', 80, 195]} />
+      <color attach="background" args={['#11162E']} />
+      <mesh renderOrder={-10}>
+        <sphereGeometry args={[240, 32, 32]} />
+        <meshBasicMaterial map={skyTex} side={THREE.BackSide} toneMapped={false} depthWrite={false} />
+      </mesh>
+      <fog attach="fog" args={['#1A1E3D', 88, 210]} />
 
       <Environment preset="night" background={false} />
-      <hemisphereLight args={['#8C9CE0', '#2E242B', 0.85]} />
+      <hemisphereLight args={['#9EB3F7', '#3D2E38', 1.05]} />
       <directionalLight
         castShadow={!isMobile}
-        position={[-16, 22, 16]}
-        intensity={2.1}
+        position={[-14, 18, 16]}
+        intensity={2.2}
         color="#FFE4B8"
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
@@ -1510,19 +1862,19 @@ function SceneWorld({
         shadow-camera-near={2}
         shadow-camera-far={75}
       />
-      <directionalLight position={[18, 12, -14]} intensity={0.65} color="#7B8FD8" />
+      <directionalLight position={[16, 10, -14]} intensity={0.85} color="#7F96E8" />
 
       <RoundStarfield isMobile={isMobile} />
       <DiagonalShootingStar glowTex={glowTex} />
       <ForegroundConstellation starTex={starTex} />
 
       <group ref={parallaxRef}>
-        <MultiTiltOrbits activeIndex={activeIndex} glowTex={glowTex} arrivalRef={arrivalRef} />
+        <LuminousOrbits activeIndex={activeIndex} glowTex={glowTex} arrivalRef={arrivalRef} />
         {STOPS.map((stop) => (
           <FloatingIsland
             key={stop.id}
             stop={stop}
-            position={getIslandPos(stop.index)}
+            config={ISLAND_CONFIGS[stop.index]}
             active={mode === 'journey' && activeIndex === stop.index}
             isMobile={isMobile}
             isCoarsePointer={isCoarsePointer}
@@ -1548,10 +1900,7 @@ function SceneWorld({
         enablePan={false}
         minPolarAngle={Math.PI * 0.14}
         maxPolarAngle={Math.PI * 0.49}
-        touches={{
-          ONE: THREE.TOUCH.ROTATE,
-          TWO: THREE.TOUCH.DOLLY_ROTATE,
-        }}
+        touches={touchesConfig}
         onStart={() => {
           isTransitioningRef.current = false;
         }}
@@ -1560,8 +1909,7 @@ function SceneWorld({
   );
 }
 
-export default function Scene3D(props: Scene3DProps) {
-  const [skyResetCount, setSkyResetCount] = useState(0);
+const Scene3D = memo(function Scene3D(props: Scene3DProps) {
   const [contextLost, setContextLost] = useState(false);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
@@ -1576,11 +1924,11 @@ export default function Scene3D(props: Scene3DProps) {
   return (
     <div
       style={{ touchAction: 'none' }}
-      className="fixed inset-0 h-[100dvh] w-full touch-none overflow-hidden bg-[#0D1122]"
+      className="fixed inset-0 h-[100dvh] w-full touch-none overflow-hidden bg-[#11162E]"
     >
       {contextLost ? (
-        <div className="flex h-full w-full items-center justify-center bg-[#0D1122] p-6 text-center">
-          <div className="max-w-xs rounded-2xl border border-[#E8CA8A]/25 bg-[#161C2E]/92 p-5 text-xs text-[#F5EFE4]">
+        <div className="flex h-full w-full items-center justify-center bg-[#11162E] p-6 text-center">
+          <div className="max-w-xs rounded-2xl border border-[#E8CA8A]/25 bg-[#141B2D]/90 p-5 text-xs text-[#F5EFE4]">
             WebGL context paused. Reload to restore the observatory.
           </div>
         </div>
@@ -1611,14 +1959,16 @@ export default function Scene3D(props: Scene3DProps) {
           }}
           onPointerMissed={() => {
             if (props.mode === 'journey') {
-              setSkyResetCount((c) => c + 1);
+              props.onDismissPanel?.();
             }
           }}
           className="h-full w-full"
         >
-          <SceneWorld {...props} skyResetCount={skyResetCount} isMobile={isMobile} />
+          <SceneWorld {...props} isMobile={isMobile} />
         </Canvas>
       )}
     </div>
   );
-}
+});
+
+export default Scene3D;

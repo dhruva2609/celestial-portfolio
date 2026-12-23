@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type MouseEvent, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -25,7 +25,7 @@ import type { CameraTelemetry } from './Scene3D';
 
 export interface HudOverlayProps {
   activeIndex: number;
-  drawerOpen: boolean;
+  isPanelOpen: boolean;
   telemetryEnabled: boolean;
   lockTarget: boolean;
   telemetry: CameraTelemetry;
@@ -34,7 +34,9 @@ export interface HudOverlayProps {
   onSelectProject: (index: number) => void;
   onPrev: () => void;
   onNext: () => void;
-  onCloseDrawer: () => void;
+  onClosePanel: () => void;
+  onReopenPanel: () => void;
+  onGoLanding: () => void;
   onResetCamera: () => void;
   onToggleTelemetry: () => void;
   onSetLockTarget: (lock: boolean) => void;
@@ -45,9 +47,9 @@ type SheetMode = 'compact' | 'expanded' | 'minimized';
 type ProjectTab = 'overview' | 'stack' | 'archive';
 
 const STOP_RAIL = [
-  { num: '01', rail: 'HOME', dock: 'Overview', eyebrow: 'LEVEL 01 // OVERVIEW', title: 'Observatory Core', target: 'HOME' },
+  { num: '01', rail: 'HOME', dock: 'Overview', eyebrow: 'LEVEL 01 // OVERVIEW', title: 'Observatory Core', target: 'OVERVIEW' },
   { num: '02', rail: 'ABOUT', dock: 'About', eyebrow: 'LEVEL 02 // PROFILE', title: 'About Me', target: 'ABOUT' },
-  { num: '03', rail: 'EDUCATION', dock: 'Study', eyebrow: 'LEVEL 03 // ACADEMICS', title: 'Education', target: 'EDUCATION' },
+  { num: '03', rail: 'EDUCATION', dock: 'Study', eyebrow: 'LEVEL 03 // ACADEMICS', title: 'Education', target: 'STUDY' },
   { num: '04', rail: 'EXPERIENCE', dock: 'Experience', eyebrow: 'LEVEL 04 // INTERNSHIPS', title: 'Experience', target: 'EXPERIENCE' },
   { num: '05', rail: 'PROJECTS', dock: 'Projects', eyebrow: 'LEVEL 05 // PROJECT ARCHIVE', title: 'The High Archive', target: 'PROJECTS' },
   { num: '06', rail: 'SKILLS', dock: 'Skills', eyebrow: 'LEVEL 06 // CAPABILITIES', title: 'Skills & Leadership', target: 'SKILLS' },
@@ -55,8 +57,10 @@ const STOP_RAIL = [
 ];
 
 const DOCK_ICONS = [Home, User, BookOpen, Briefcase, FolderOpen, Wrench, Mail];
+const GLASS = 'border border-[#E8CA8A]/28 bg-[#141B2D]/82 backdrop-blur-xl';
 
-function formatRa(az: number) {
+function formatRa(azStr: string) {
+  const az = Number.parseFloat(azStr) || 0;
   const totalSec = Math.floor((((az % 360) + 360) % 360) * 240);
   const h = Math.floor(totalSec / 3600) % 24;
   const m = Math.floor((totalSec % 3600) / 60);
@@ -64,7 +68,8 @@ function formatRa(az: number) {
   return `${String(h).padStart(2, '0')}H ${String(m).padStart(2, '0')}M ${String(s).padStart(2, '0')}S`;
 }
 
-function formatDec(alt: number) {
+function formatDec(altStr: string) {
+  const alt = Number.parseFloat(altStr) || 0;
   const sign = alt >= 0 ? '+' : '-';
   const abs = Math.abs(alt);
   const d = Math.floor(abs);
@@ -92,11 +97,13 @@ function LinkedinIcon({ className }: { className?: string }) {
 function BrassReticle({
   telemetry,
   activeMeta,
-  drawerOpen,
+  isPanelOpen,
+  lockTarget,
 }: {
   telemetry: CameraTelemetry;
   activeMeta: (typeof STOP_RAIL)[number];
-  drawerOpen: boolean;
+  isPanelOpen: boolean;
+  lockTarget: boolean;
 }) {
   const ticks = useMemo(() => {
     const out: Array<{ x1: number; y1: number; x2: number; y2: number; major: boolean }> = [];
@@ -116,40 +123,26 @@ function BrassReticle({
     return out;
   }, []);
 
-  const arcLabel = `AZ ${telemetry.az.toFixed(1)}° · ALT ${telemetry.alt.toFixed(1)}° · TARGET: ${activeMeta.target} (LEVEL ${activeMeta.num})`;
+  const arcLabel = `AZ ${telemetry.az}° · ALT ${telemetry.alt}° · TARGET: ${activeMeta.target} (LEVEL ${activeMeta.num})`;
+  const stateClasses = !isPanelOpen
+    ? 'opacity-25 scale-105'
+    : lockTarget
+      ? 'opacity-100 scale-100'
+      : 'opacity-40 scale-105';
 
   return (
     <div
-      style={{
-        left: drawerOpen ? undefined : '50%',
-      }}
-      className={`pointer-events-none fixed top-[44%] z-10 h-[min(74vw,270px)] w-[min(74vw,270px)] -translate-x-1/2 -translate-y-1/2 transition-all duration-300 md:top-[49%] md:h-[min(54vw,460px)] md:w-[min(54vw,460px)] ${
-        drawerOpen ? 'left-1/2 md:left-[calc((100vw-376px)/2)]' : 'left-1/2'
-      }`}
+      className={`pointer-events-none fixed top-[44%] z-10 h-[min(74vw,270px)] w-[min(74vw,270px)] -translate-x-1/2 -translate-y-1/2 transition-all duration-500 md:top-[49%] md:h-[min(54vw,460px)] md:w-[min(54vw,460px)] ${
+        isPanelOpen ? 'left-1/2 md:left-[calc((100vw-376px)/2)]' : 'left-1/2'
+      } ${stateClasses}`}
     >
       <svg viewBox="0 0 460 460" className="h-full w-full overflow-visible">
         <defs>
           <path id="reticleTopArc" d="M 48,230 A 182,182 0 1,1 412,230" fill="none" />
         </defs>
 
-        <circle
-          cx="230"
-          cy="230"
-          r="196"
-          fill="none"
-          stroke="#D9BB82"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-        />
-        <circle
-          cx="230"
-          cy="230"
-          r="203"
-          fill="none"
-          stroke="#C9AE7A"
-          strokeOpacity="0.18"
-          strokeWidth="0.75"
-        />
+        <circle cx="230" cy="230" r="196" fill="none" stroke="#D9BB82" strokeOpacity="0.45" strokeWidth="1" />
+        <circle cx="230" cy="230" r="203" fill="none" stroke="#C9AE7A" strokeOpacity="0.18" strokeWidth="0.75" />
 
         {ticks.map((t, i) => (
           <line
@@ -182,7 +175,7 @@ function BrassReticle({
 
         <text
           fill="#CFC2A3"
-          fillOpacity="0.85"
+          fillOpacity="0.88"
           fontSize="9.5"
           fontFamily="JetBrains Mono, monospace"
           letterSpacing="0.14em"
@@ -212,12 +205,12 @@ function DrawerBody({
   if (stopId === 'projects') {
     const proj = PORTFOLIO.projects[selectedProjectIndex] ?? PORTFOLIO.projects[0];
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <h3 className="text-[20px] leading-tight font-semibold tracking-tight text-[#F7F1E5]">
+          <h3 className="text-[19px] leading-tight font-semibold tracking-tight text-[#F7F1E5]">
             {proj.name}
           </h3>
-          <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-[#A4ACC0]">
+          <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#A4ACC0]">
             {proj.desc}
           </p>
         </div>
@@ -248,25 +241,25 @@ function DrawerBody({
 
         {projectTab === 'overview' && (
           <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 py-0.5">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-0.5">
               {PORTFOLIO.metrics.map((m) => (
                 <div key={m.label}>
-                  <p className="font-display text-[25px] leading-none text-[#F6EFE3]">
+                  <p className="font-display text-[24px] leading-none text-[#F6EFE3]">
                     {m.value}
                   </p>
-                  <p className="mt-1 text-[10.5px] text-[#8E96AA]">{m.label}</p>
+                  <p className="mt-0.5 text-[10px] text-[#8E96AA]">{m.label}</p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5">
+            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
               <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{proj.desc}</p>
               {proj.highlight && (
-                <p className="font-mono-tech mt-2 text-[10px] tracking-wider text-[#EBD29A] uppercase">
+                <p className="font-mono-tech mt-1.5 text-[10px] tracking-wider text-[#EBD29A] uppercase">
                   {proj.highlight}
                 </p>
               )}
-              <p className="font-mono-tech mt-2.5 border-t border-[#2E364B] pt-2 text-[10.5px] text-[#8C95A8]">
+              <p className="font-mono-tech mt-2 border-t border-[#2E364B] pt-2 text-[10px] text-[#8C95A8]">
                 {proj.stack.join(' · ')}
               </p>
             </div>
@@ -274,8 +267,8 @@ function DrawerBody({
         )}
 
         {projectTab === 'stack' && (
-          <div className="space-y-3">
-            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5">
+          <div className="space-y-2.5">
+            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
               <p className="font-mono-tech mb-2 text-[10px] tracking-[0.14em] text-[#EBD29A] uppercase">
                 Technologies Used
               </p>
@@ -283,7 +276,7 @@ function DrawerBody({
                 {proj.stack.map((tech) => (
                   <span
                     key={tech}
-                    className="font-mono-tech rounded-full border border-[#3C4359] bg-[#151B2E] px-2.5 py-1 text-[10.5px] text-[#F5EFE4]"
+                    className="font-mono-tech rounded-full border border-[#3C4359] bg-[#151B2E] px-2.5 py-0.5 text-[10px] text-[#F5EFE4]"
                   >
                     {tech}
                   </span>
@@ -291,9 +284,9 @@ function DrawerBody({
               </div>
             </div>
             {proj.highlight && (
-              <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5 text-[12px] text-[#C4CAD8]">
+              <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3 text-[12px] text-[#C4CAD8]">
                 <span className="font-mono-tech mr-2 text-[10px] tracking-wider text-[#EBD29A] uppercase">
-                  Key Outcome
+                  Outcome
                 </span>
                 {proj.highlight}
               </div>
@@ -313,11 +306,11 @@ function DrawerBody({
                     onSelectProject(idx);
                     onSetProjectTab('overview');
                   }}
-                  className="flex w-full cursor-pointer items-start justify-between gap-2 py-2.5 text-left transition-colors first:pt-0 hover:text-[#EBD29A]"
+                  className="flex w-full cursor-pointer items-start justify-between gap-2 py-2 text-left transition-colors first:pt-0 hover:text-[#EBD29A]"
                 >
                   <div className="min-w-0">
                     <p
-                      className={`truncate text-[12.5px] font-medium ${
+                      className={`truncate text-[12px] font-medium ${
                         selected ? 'text-[#EBD29A]' : 'text-[#F5EFE4]'
                       }`}
                     >
@@ -340,35 +333,35 @@ function DrawerBody({
 
   if (stopId === 'home') {
     return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-3.5">
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
           <img
             src={PORTFOLIO.photo}
             alt={PORTFOLIO.name}
-            className="h-14 w-14 rounded-2xl border border-[#E8CA8A]/35 object-cover object-top"
+            className="h-12 w-12 rounded-2xl border border-[#E8CA8A]/35 object-cover object-top"
           />
           <div className="min-w-0">
-            <h3 className="text-[17px] font-semibold text-[#F7F1E5]">{PORTFOLIO.name}</h3>
-            <p className="text-[12px] text-[#EBD29A]">{PORTFOLIO.title}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#8E96AA]">
+            <h3 className="text-[16px] font-semibold text-[#F7F1E5]">{PORTFOLIO.name}</h3>
+            <p className="text-[11.5px] text-[#EBD29A]">{PORTFOLIO.title}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#8E96AA]">
               <MapPin className="h-3 w-3 text-[#EBD29A]/80" />
               {PORTFOLIO.location}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 py-0.5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-0.5">
           {PORTFOLIO.metrics.map((m) => (
             <div key={m.label}>
-              <p className="font-display text-[25px] leading-none text-[#F6EFE3]">{m.value}</p>
-              <p className="mt-1 text-[10.5px] text-[#8E96AA]">{m.label}</p>
+              <p className="font-display text-[24px] leading-none text-[#F6EFE3]">{m.value}</p>
+              <p className="mt-0.5 text-[10px] text-[#8E96AA]">{m.label}</p>
             </div>
           ))}
         </div>
 
-        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5">
+        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
           <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{PORTFOLIO.tagline}</p>
-          <p className="mt-2.5 border-t border-[#2E364B] pt-2 text-[11px] italic text-[#8E96AA]">
+          <p className="mt-2 border-t border-[#2E364B] pt-2 text-[11px] italic text-[#8E96AA]">
             {PORTFOLIO.quote}
           </p>
         </div>
@@ -378,14 +371,14 @@ function DrawerBody({
 
   if (stopId === 'about') {
     return (
-      <div className="space-y-4">
-        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5">
+      <div className="space-y-3">
+        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
           <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{PORTFOLIO.whoIAm}</p>
-          <p className="font-mono-tech mt-2.5 border-t border-[#2E364B] pt-2 text-[10.5px] text-[#EBD29A]">
+          <p className="font-mono-tech mt-2 border-t border-[#2E364B] pt-2 text-[10px] text-[#EBD29A]">
             {PORTFOLIO.status}
           </p>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <p className="font-mono-tech text-[10px] tracking-[0.14em] text-[#8E96AA] uppercase">
             Recent Dispatches
           </p>
@@ -396,13 +389,13 @@ function DrawerBody({
                 href={d.link}
                 target="_blank"
                 rel="noreferrer"
-                className="block py-2.5 first:pt-0 hover:text-[#EBD29A]"
+                className="block py-2 first:pt-0 hover:text-[#EBD29A]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{d.title}</p>
+                  <p className="text-[11.5px] leading-snug text-[#C4CAD8]">{d.title}</p>
                   <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
                 </div>
-                <p className="font-mono-tech mt-1 text-[10px] text-[#8E96AA] uppercase">{d.date}</p>
+                <p className="font-mono-tech mt-1 text-[9.5px] text-[#8E96AA] uppercase">{d.date}</p>
               </a>
             ))}
           </div>
@@ -415,15 +408,15 @@ function DrawerBody({
     return (
       <div className="divide-y divide-[#2A3144]">
         {PORTFOLIO.education.map((edu) => (
-          <div key={edu.degree} className="py-3 first:pt-0">
+          <div key={edu.degree} className="py-2.5 first:pt-0">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-[13.5px] font-semibold text-[#F5EFE4]">{edu.degree}</h3>
-              <span className="font-mono-tech shrink-0 text-[10.5px] text-[#EBD29A]">
+              <h3 className="text-[13px] font-semibold text-[#F5EFE4]">{edu.degree}</h3>
+              <span className="font-mono-tech shrink-0 text-[10px] text-[#EBD29A]">
                 {edu.score}
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-[#C4CAD8]">{edu.institution}</p>
-            <p className="font-mono-tech mt-1 text-[10px] text-[#8E96AA]">{edu.duration}</p>
+            <p className="mt-0.5 text-[11.5px] text-[#C4CAD8]">{edu.institution}</p>
+            <p className="font-mono-tech mt-0.5 text-[9.5px] text-[#8E96AA]">{edu.duration}</p>
           </div>
         ))}
       </div>
@@ -432,23 +425,23 @@ function DrawerBody({
 
   if (stopId === 'experience') {
     return (
-      <div className="space-y-3.5">
+      <div className="space-y-2.5">
         {PORTFOLIO.experience.map((exp) => (
           <div
             key={`${exp.company}-${exp.role}`}
-            className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5"
+            className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-[14px] font-semibold text-[#F5EFE4]">{exp.company}</h3>
-                <p className="text-[12px] text-[#EBD29A]">{exp.role}</p>
+                <h3 className="text-[13.5px] font-semibold text-[#F5EFE4]">{exp.company}</h3>
+                <p className="text-[11.5px] text-[#EBD29A]">{exp.role}</p>
               </div>
               <span className="font-mono-tech shrink-0 text-[9.5px] text-[#8E96AA]">
                 {exp.duration}
               </span>
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-[#C4CAD8]">{exp.description}</p>
-            <p className="font-mono-tech mt-2.5 border-t border-[#2E364B] pt-2 text-[10.5px] text-[#8C95A8]">
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#C4CAD8]">{exp.description}</p>
+            <p className="font-mono-tech mt-2 border-t border-[#2E364B] pt-1.5 text-[10px] text-[#8C95A8]">
               {exp.stack.join(' · ')}
             </p>
           </div>
@@ -459,35 +452,35 @@ function DrawerBody({
 
   if (stopId === 'skills') {
     return (
-      <div className="space-y-4">
-        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5 space-y-2.5 text-[11.5px] text-[#C4CAD8]">
+      <div className="space-y-3">
+        <div className="space-y-2 rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3 text-[11px] text-[#C4CAD8]">
           <div>
-            <p className="font-mono-tech mb-1 text-[10px] tracking-[0.14em] text-[#EBD29A] uppercase">
+            <p className="font-mono-tech mb-0.5 text-[9.5px] tracking-[0.14em] text-[#EBD29A] uppercase">
               Languages
             </p>
             <p>{PORTFOLIO.skills.languages.join(' · ')}</p>
           </div>
-          <div className="border-t border-[#2E364B] pt-2">
-            <p className="font-mono-tech mb-1 text-[10px] tracking-[0.14em] text-[#EBD29A] uppercase">
+          <div className="border-t border-[#2E364B] pt-1.5">
+            <p className="font-mono-tech mb-0.5 text-[9.5px] tracking-[0.14em] text-[#EBD29A] uppercase">
               Technologies
             </p>
             <p>{PORTFOLIO.skills.technologies.join(' · ')}</p>
           </div>
-          <div className="border-t border-[#2E364B] pt-2">
-            <p className="font-mono-tech mb-1 text-[10px] tracking-[0.14em] text-[#EBD29A] uppercase">
+          <div className="border-t border-[#2E364B] pt-1.5">
+            <p className="font-mono-tech mb-0.5 text-[9.5px] tracking-[0.14em] text-[#EBD29A] uppercase">
               Concepts
             </p>
             <p>{PORTFOLIO.skills.concepts.join(' · ')}</p>
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <p className="font-mono-tech text-[10px] tracking-[0.14em] text-[#8E96AA] uppercase">
+        <div className="space-y-1">
+          <p className="font-mono-tech text-[9.5px] tracking-[0.14em] text-[#8E96AA] uppercase">
             Certifications
           </p>
           {PORTFOLIO.certifications.map((cert) => (
-            <p key={cert} className="flex items-center gap-2 text-[12px] text-[#C4CAD8]">
-              <Award className="h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
+            <p key={cert} className="flex items-center gap-2 text-[11.5px] text-[#C4CAD8]">
+              <Award className="h-3 w-3 shrink-0 text-[#EBD29A]" />
               <span>{cert}</span>
             </p>
           ))}
@@ -495,15 +488,15 @@ function DrawerBody({
 
         <div className="divide-y divide-[#2A3144]">
           {PORTFOLIO.leadership.map((item) => (
-            <div key={item.role} className="py-2.5 first:pt-0">
+            <div key={item.role} className="py-2 first:pt-0">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-[12.5px] font-semibold text-[#F5EFE4]">{item.role}</p>
+                <p className="text-[12px] font-semibold text-[#F5EFE4]">{item.role}</p>
                 <span className="font-mono-tech shrink-0 text-[9.5px] text-[#8E96AA]">
                   {item.duration}
                 </span>
               </div>
-              <p className="text-[11px] text-[#EBD29A]">{item.org}</p>
-              <p className="mt-0.5 text-[11.5px] text-[#C4CAD8]">{item.desc}</p>
+              <p className="text-[10.5px] text-[#EBD29A]">{item.org}</p>
+              <p className="mt-0.5 text-[11px] text-[#C4CAD8]">{item.desc}</p>
             </div>
           ))}
         </div>
@@ -512,55 +505,55 @@ function DrawerBody({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3.5 text-[12px] leading-relaxed text-[#C4CAD8]">
+    <div className="space-y-2.5">
+      <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3 text-[11.5px] leading-snug text-[#C4CAD8]">
         Open to software engineering internships, full-stack collaborations, and technical speaking opportunities.
       </div>
       <div className="divide-y divide-[#2A3144]">
         <a
           href={`mailto:${PORTFOLIO.contact.email}`}
-          className="flex items-center gap-3 py-2.5 text-[#F5EFE4] hover:text-[#EBD29A]"
+          className="flex items-center gap-3 py-2 text-[#F5EFE4] transition-colors hover:text-[#EBD29A]"
         >
-          <Mail className="h-4 w-4 shrink-0 text-[#EBD29A]" />
+          <Mail className="h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
           <div className="min-w-0">
-            <p className="font-mono-tech text-[9.5px] text-[#8E96AA] uppercase">Email</p>
-            <p className="truncate text-[12px]">{PORTFOLIO.contact.email}</p>
+            <p className="font-mono-tech text-[9px] text-[#8E96AA] uppercase">Email</p>
+            <p className="truncate text-[11.5px]">{PORTFOLIO.contact.email}</p>
           </div>
         </a>
         <a
           href={PORTFOLIO.contact.linkedin}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-3 py-2.5 text-[#F5EFE4] hover:text-[#EBD29A]"
+          className="flex items-center gap-3 py-2 text-[#F5EFE4] transition-colors hover:text-[#EBD29A]"
         >
-          <LinkedinIcon className="h-4 w-4 shrink-0 text-[#EBD29A]" />
+          <LinkedinIcon className="h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
           <div className="min-w-0">
-            <p className="font-mono-tech text-[9.5px] text-[#8E96AA] uppercase">LinkedIn</p>
-            <p className="truncate text-[12px]">{PORTFOLIO.contact.linkedinLabel}</p>
+            <p className="font-mono-tech text-[9px] text-[#8E96AA] uppercase">LinkedIn</p>
+            <p className="truncate text-[11.5px]">{PORTFOLIO.contact.linkedinLabel}</p>
           </div>
         </a>
         <a
           href={PORTFOLIO.contact.github}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-3 py-2.5 text-[#F5EFE4] hover:text-[#EBD29A]"
+          className="flex items-center gap-3 py-2 text-[#F5EFE4] transition-colors hover:text-[#EBD29A]"
         >
-          <GithubIcon className="h-4 w-4 shrink-0 text-[#EBD29A]" />
+          <GithubIcon className="h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
           <div className="min-w-0">
-            <p className="font-mono-tech text-[9.5px] text-[#8E96AA] uppercase">GitHub</p>
-            <p className="truncate text-[12px]">{PORTFOLIO.contact.githubLabel}</p>
+            <p className="font-mono-tech text-[9px] text-[#8E96AA] uppercase">GitHub</p>
+            <p className="truncate text-[11.5px]">{PORTFOLIO.contact.githubLabel}</p>
           </div>
         </a>
         <a
           href={PORTFOLIO.contact.leetcode}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-3 py-2.5 text-[#F5EFE4] hover:text-[#EBD29A]"
+          className="flex items-center gap-3 py-2 text-[#F5EFE4] transition-colors hover:text-[#EBD29A]"
         >
-          <Code2 className="h-4 w-4 shrink-0 text-[#EBD29A]" />
+          <Code2 className="h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
           <div className="min-w-0">
-            <p className="font-mono-tech text-[9.5px] text-[#8E96AA] uppercase">LeetCode</p>
-            <p className="truncate text-[12px]">{PORTFOLIO.contact.leetcodeLabel}</p>
+            <p className="font-mono-tech text-[9px] text-[#8E96AA] uppercase">LeetCode</p>
+            <p className="truncate text-[11.5px]">{PORTFOLIO.contact.leetcodeLabel}</p>
           </div>
         </a>
       </div>
@@ -570,7 +563,7 @@ function DrawerBody({
 
 export default function HudOverlay({
   activeIndex,
-  drawerOpen,
+  isPanelOpen,
   telemetryEnabled,
   lockTarget,
   telemetry,
@@ -579,7 +572,9 @@ export default function HudOverlay({
   onSelectProject,
   onPrev,
   onNext,
-  onCloseDrawer,
+  onClosePanel,
+  onReopenPanel,
+  onGoLanding,
   onResetCamera,
   onToggleTelemetry,
   onSetLockTarget,
@@ -593,8 +588,8 @@ export default function HudOverlay({
   const [projectTab, setProjectTab] = useState<ProjectTab>('overview');
 
   useEffect(() => {
-    if (drawerOpen) setSheetMode('compact');
-  }, [activeIndex, drawerOpen]);
+    if (isPanelOpen) setSheetMode('compact');
+  }, [activeIndex, isPanelOpen]);
 
   const cycleSheetMode = () => {
     setSheetMode((prev) =>
@@ -602,12 +597,17 @@ export default function HudOverlay({
     );
   };
 
+  const handleCloseClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onClosePanel();
+  };
+
   const activeProject =
     current.id === 'projects'
       ? PORTFOLIO.projects[selectedProjectIndex] ?? PORTFOLIO.projects[0]
       : null;
   const projectIsRepo = Boolean(activeProject?.link?.includes('github.com'));
-  const showMobileDock = !drawerOpen || sheetMode === 'minimized';
+  const showMobileDock = !isPanelOpen || sheetMode === 'minimized';
 
   const renderPrimaryCta = () => {
     if (activeProject?.link && !projectIsRepo) {
@@ -616,7 +616,7 @@ export default function HudOverlay({
           href={activeProject.link}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[13px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
         >
           <span>Visit Live App</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -629,7 +629,7 @@ export default function HudOverlay({
           href={activeProject.link}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[13px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
         >
           <span>View Source on GitHub</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -640,7 +640,7 @@ export default function HudOverlay({
       return (
         <a
           href={`mailto:${PORTFOLIO.contact.email}`}
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[13px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
         >
           <span>Send Email</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -651,7 +651,7 @@ export default function HudOverlay({
       <button
         type="button"
         onClick={onNext}
-        className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[13px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+        className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
       >
         <span>Continue to {next.shortLabel}</span>
         <ArrowRight className="h-3.5 w-3.5" />
@@ -662,15 +662,21 @@ export default function HudOverlay({
   return (
     <div className="pointer-events-none fixed inset-0 z-20 text-[#F5EFE4]">
       {telemetryEnabled && (
-        <BrassReticle telemetry={telemetry} activeMeta={activeMeta} drawerOpen={drawerOpen} />
+        <BrassReticle
+          telemetry={telemetry}
+          activeMeta={activeMeta}
+          isPanelOpen={isPanelOpen}
+          lockTarget={lockTarget}
+        />
       )}
 
       <div className="relative z-20 flex items-start justify-between gap-2 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] md:px-5">
         <div className="pointer-events-auto flex flex-col items-start gap-2">
-          <div className="inline-flex items-center rounded-full border border-[#3C3D4E] bg-[#151B2E]/88 p-1 backdrop-blur-xl">
+          <div className={`inline-flex items-center rounded-full p-1 ${GLASS}`}>
             <button
               type="button"
-              onClick={() => {}}
+              onClick={onGoLanding}
+              title="Return to Intro"
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8CA8A]/25 bg-[#2A282B] px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[#E8CA8A] uppercase md:px-3 md:text-[10.5px]"
             >
               <Sparkles className="h-3 w-3" />
@@ -688,17 +694,29 @@ export default function HudOverlay({
             </button>
           </div>
 
-          <a
-            href={PORTFOLIO.resume}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden items-center gap-1.5 rounded-full border border-[#363C4F] bg-[#141B2D]/85 px-3.5 py-1.5 text-xs font-medium text-[#DCE1EC] backdrop-blur-xl transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] md:inline-flex"
-          >
-            <span>Résumé</span>
-          </a>
+          <div className="hidden items-center gap-1.5 md:flex">
+            <button
+              type="button"
+              onClick={onGoLanding}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-[#DCE1EC] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] ${GLASS}`}
+            >
+              <Home className="h-3 w-3 text-[#EBD29A]" />
+              <span>Intro</span>
+            </button>
+            <a
+              href={PORTFOLIO.resume}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-[#DCE1EC] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] ${GLASS}`}
+            >
+              <span>Résumé</span>
+            </a>
+          </div>
         </div>
 
-        <div className="pointer-events-auto relative hidden overflow-hidden rounded-2xl border border-[#E8CA8A]/24 bg-[#13192B]/84 px-5 py-2 shadow-[0_12px_36px_rgba(4,7,18,0.65)] backdrop-blur-xl lg:block">
+        <div
+          className={`pointer-events-auto relative hidden overflow-hidden rounded-2xl px-5 py-2 shadow-[0_12px_36px_rgba(4,7,18,0.65)] lg:block ${GLASS}`}
+        >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E8CA8A]/45 to-transparent" />
           <p className="font-mono-tech text-center text-[10px] tracking-[0.12em] text-[#A3A8B9] uppercase">
             RA {formatRa(telemetry.az)} · DEC {formatDec(telemetry.alt)} · FOV {Math.round(telemetry.fov)}°
@@ -732,14 +750,14 @@ export default function HudOverlay({
               href={PORTFOLIO.resume}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center rounded-full border border-[#363C4F] bg-[#141B2D]/85 px-3 py-1.5 text-[11px] font-medium text-[#DCE1EC] backdrop-blur-xl md:hidden"
+              className={`inline-flex items-center rounded-full px-3 py-1.5 text-[11px] font-medium text-[#DCE1EC] md:hidden ${GLASS}`}
             >
               Résumé
             </a>
             <button
               type="button"
               onClick={() => onSelectStop(6)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#3B4154] bg-[#141B2D]/85 px-3.5 py-1.5 text-[11px] font-medium text-[#DCE1EC] backdrop-blur-xl transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] md:px-4 md:text-xs"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-[#DCE1EC] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A] md:px-4 md:text-xs ${GLASS}`}
             >
               <Radio className="h-3 w-3 text-[#EBD29A]" />
               <span>Contact</span>
@@ -749,10 +767,8 @@ export default function HudOverlay({
           <button
             type="button"
             onClick={onToggleTelemetry}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-xl transition-colors md:px-3.5 md:text-xs ${
-              telemetryEnabled
-                ? 'border-[#E8CA8A]/45 bg-[#1B2235]/88 text-[#F5EFE4]'
-                : 'border-[#3B4154] bg-[#141B2D]/85 text-[#8E96AA]'
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors md:px-3.5 ${GLASS} ${
+              telemetryEnabled ? 'border-[#E8CA8A]/45 text-[#F5EFE4]' : 'text-[#8E96AA]'
             }`}
           >
             <span
@@ -766,7 +782,9 @@ export default function HudOverlay({
       </div>
 
       <div className="mt-2 flex justify-center px-3 lg:hidden">
-        <div className="pointer-events-auto relative flex w-full max-w-[360px] items-center justify-between overflow-hidden rounded-2xl border border-[#E8CA8A]/24 bg-[#13192B]/84 px-2 py-1.5 backdrop-blur-xl">
+        <div
+          className={`pointer-events-auto relative flex w-full max-w-[360px] items-center justify-between overflow-hidden rounded-2xl px-2 py-1.5 ${GLASS}`}
+        >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E8CA8A]/45 to-transparent" />
           <button
             type="button"
@@ -791,32 +809,32 @@ export default function HudOverlay({
       </div>
 
       <aside
-        className={`fixed top-1/2 right-5 z-20 hidden max-h-[78dvh] w-[356px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[#E8CA8A]/28 bg-[#161C2E]/92 p-5 shadow-[0_24px_80px_rgba(4,7,18,0.82)] backdrop-blur-2xl transition-all duration-300 md:flex ${
-          drawerOpen
+        className={`fixed top-1/2 right-5 z-20 hidden max-h-[82dvh] w-[356px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl p-4 shadow-[0_24px_80px_rgba(4,7,18,0.82)] transition-all duration-300 md:flex ${GLASS} ${
+          isPanelOpen
             ? 'pointer-events-auto translate-x-0 opacity-100'
             : 'pointer-events-none translate-x-[114%] opacity-0'
         }`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#2C3346] pb-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#2C3346] pb-2.5">
           <div className="min-w-0">
-            <p className="font-mono-tech text-[10px] tracking-[0.14em] text-[#9EA6B9] uppercase">
+            <p className="font-mono-tech text-[9.5px] tracking-[0.14em] text-[#9EA6B9] uppercase">
               {activeMeta.eyebrow}
             </p>
-            <h2 className="font-display mt-0.5 text-[28px] leading-tight text-[#F5EFE4]">
+            <h2 className="font-display mt-0.5 text-[26px] leading-tight text-[#F5EFE4]">
               {activeMeta.title}
             </h2>
           </div>
           <button
             type="button"
-            onClick={onCloseDrawer}
-            aria-label="Close drawer"
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2F364A] bg-[#1E2538]/70 text-[#8E96AA] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
+            onClick={handleCloseClick}
+            aria-label="Close panel"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2F364A] bg-[#1E2538]/75 text-[#8E96AA] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto py-2.5 pr-1">
           <DrawerBody
             stopId={current.id}
             selectedProjectIndex={selectedProjectIndex}
@@ -826,7 +844,7 @@ export default function HudOverlay({
           />
         </div>
 
-        <div className="shrink-0 space-y-2.5 pt-3">
+        <div className="shrink-0 space-y-2 pt-2.5">
           {renderPrimaryCta()}
           {current.id === 'projects' && !projectIsRepo && (
             <button
@@ -834,7 +852,7 @@ export default function HudOverlay({
               onClick={() =>
                 onSelectProject((selectedProjectIndex + 1) % PORTFOLIO.projects.length)
               }
-              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[13px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
+              className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[12.5px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
             >
               <span>Next Project</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -845,33 +863,61 @@ export default function HudOverlay({
               href={PORTFOLIO.resume}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[13px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[12.5px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
             >
               <span>Open Résumé PDF</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           )}
-          <div className="flex justify-end border-t border-[#2A3144] pt-2.5">
-            <button
-              type="button"
-              onClick={onNext}
-              className="cursor-pointer text-[11.5px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
-            >
-              Continue to {nextMeta.dock} →
-            </button>
+          <div className="flex items-center justify-between border-t border-[#2A3144] pt-2">
+            {current.id === 'contact' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCloseClick}
+                  className="cursor-pointer rounded-md border border-[#3C4359] bg-[#1E2538]/80 px-2.5 py-1 text-[11px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A]"
+                >
+                  Close Panel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectStop(0)}
+                  className="cursor-pointer text-[11px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
+                >
+                  Overview ↺
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCloseClick}
+                  className="cursor-pointer text-[11px] text-[#8E96AA] transition-colors hover:text-[#F5EFE4]"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="cursor-pointer text-[11px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
+                >
+                  Continue to {nextMeta.dock} →
+                </button>
+              </>
+            )}
           </div>
         </div>
       </aside>
 
       <section
-        className={`fixed inset-x-0 z-20 flex flex-col overflow-hidden border-t border-[#E8CA8A]/28 bg-[#161C2E]/94 backdrop-blur-2xl transition-all duration-300 md:hidden ${
+        className={`fixed inset-x-0 z-20 flex flex-col overflow-hidden border-t border-[#E8CA8A]/28 bg-[#141B2D]/88 backdrop-blur-xl transition-all duration-300 md:hidden ${
           sheetMode === 'minimized'
             ? 'inset-x-3 bottom-[calc(4.8rem+env(safe-area-inset-bottom))] rounded-2xl border px-4 py-2'
             : `bottom-0 rounded-t-3xl px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${
                 sheetMode === 'expanded' ? 'max-h-[70dvh]' : 'max-h-[43dvh]'
               }`
         } ${
-          drawerOpen
+          isPanelOpen
             ? 'pointer-events-auto translate-y-0 opacity-100'
             : 'pointer-events-none translate-y-[115%] opacity-0'
         }`}
@@ -900,7 +946,7 @@ export default function HudOverlay({
           </button>
           <button
             type="button"
-            onClick={onCloseDrawer}
+            onClick={handleCloseClick}
             aria-label="Close panel"
             className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2F364A] bg-[#1E2538]/80 text-[#8E96AA]"
           >
@@ -921,21 +967,42 @@ export default function HudOverlay({
             </div>
 
             <div className="flex shrink-0 items-center gap-2 border-t border-[#2A3144] pt-2.5">
-              <button
-                type="button"
-                onClick={onNext}
-                className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-3 text-[12px] font-semibold text-[#151B2C]"
-              >
-                <span className="truncate">Continue to {nextMeta.dock}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={onCloseDrawer}
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#3C4359] bg-[#21283B] px-3.5 text-[12px] font-medium text-[#E9ECF4]"
-              >
-                Close
-              </button>
+              {current.id === 'contact' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCloseClick}
+                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[#3C4359] bg-[#21283B] px-3 text-[12px] font-medium text-[#E9ECF4]"
+                  >
+                    Close Panel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectStop(0)}
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#EBD29A] px-3.5 text-[12px] font-semibold text-[#151B2C]"
+                  >
+                    Overview ↺
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onNext}
+                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-3 text-[12px] font-semibold text-[#151B2C]"
+                  >
+                    <span className="truncate">Continue to {nextMeta.dock}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseClick}
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#3C4359] bg-[#21283B] px-3.5 text-[12px] font-medium text-[#E9ECF4]"
+                  >
+                    Close
+                  </button>
+                </>
+              )}
             </div>
           </>
         )}
@@ -946,26 +1013,37 @@ export default function HudOverlay({
           showMobileDock ? 'flex' : 'hidden md:flex'
         }`}
       >
-        <div className="pointer-events-auto mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#3F4456] bg-[#151B2E]/90 px-3 py-1 text-[11px] backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => onSetLockTarget(true)}
-            className={`cursor-pointer transition-colors ${
-              lockTarget ? 'font-medium text-[#F5EFE4]' : 'text-[#8E96AA] hover:text-[#C4CAD8]'
-            }`}
-          >
-            Lock Target
-          </button>
-          <span className="text-[#4F566B]">·</span>
-          <button
-            type="button"
-            onClick={() => onSetLockTarget(false)}
-            className={`cursor-pointer transition-colors ${
-              !lockTarget ? 'font-medium text-[#F5EFE4]' : 'text-[#8E96AA] hover:text-[#C4CAD8]'
-            }`}
-          >
-            Orbit
-          </button>
+        <div className="pointer-events-auto mb-2.5 flex items-center gap-2">
+          {!isPanelOpen && (
+            <button
+              type="button"
+              onClick={onReopenPanel}
+              className={`cursor-pointer rounded-full px-3.5 py-1 text-[11px] font-medium text-[#EBD29A] transition-colors hover:border-[#E8CA8A]/60 hover:text-[#F5EFE4] ${GLASS}`}
+            >
+              Open {activeMeta.dock}
+            </button>
+          )}
+          <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] ${GLASS}`}>
+            <button
+              type="button"
+              onClick={() => onSetLockTarget(true)}
+              className={`cursor-pointer transition-colors ${
+                lockTarget ? 'font-medium text-[#F5EFE4]' : 'text-[#8E96AA] hover:text-[#C4CAD8]'
+              }`}
+            >
+              Lock Target
+            </button>
+            <span className="text-[#4F566B]">·</span>
+            <button
+              type="button"
+              onClick={() => onSetLockTarget(false)}
+              className={`cursor-pointer transition-colors ${
+                !lockTarget ? 'font-medium text-[#F5EFE4]' : 'text-[#8E96AA] hover:text-[#C4CAD8]'
+              }`}
+            >
+              Orbit
+            </button>
+          </div>
         </div>
 
         <div className="pointer-events-auto relative flex w-full max-w-[680px] items-end justify-center">
@@ -976,7 +1054,7 @@ export default function HudOverlay({
           >
             <path
               d="M 0,68 C 36,68 48,14 84,14 L 596,14 C 632,14 644,68 680,68 Z"
-              fill="rgba(18, 24, 40, 0.90)"
+              fill="rgba(18, 24, 40, 0.88)"
               stroke="rgba(200, 173, 118, 0.35)"
               strokeWidth="1"
             />

@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Float, Html, Line, OrbitControls, Sparkles, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
@@ -50,10 +50,75 @@ function SkySphere() {
   );
 }
 
-function CustomStarfield() {
+const HERO_SHOTS: Array<{ dist: number; side: number; elev: number; lookY: number }> = [
+  { dist: 9.2, side: 2.8, elev: 3.1, lookY: 1.2 },
+  { dist: 9.4, side: -3.2, elev: 3.3, lookY: 1.3 },
+  { dist: 9.8, side: 3.4, elev: 3.6, lookY: 1.5 },
+  { dist: 9.2, side: -2.9, elev: 3.0, lookY: 1.25 },
+  { dist: 8.8, side: 3.1, elev: 2.9, lookY: 1.15 },
+  { dist: 9.5, side: -3.0, elev: 3.2, lookY: 1.35 },
+  { dist: 10.4, side: 3.6, elev: 3.8, lookY: 1.65 },
+];
+
+type ArrivalPulse = { index: number; time: number };
+
+function TwilightAura() {
+  const spriteRef = useRef<THREE.Sprite>(null);
+  const camDir = useMemo(() => new THREE.Vector3(), []);
+
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 124);
+      grad.addColorStop(0.0, 'rgba(217, 155, 94, 0.95)');
+      grad.addColorStop(0.32, 'rgba(138, 86, 102, 0.62)');
+      grad.addColorStop(0.6, 'rgba(74, 43, 95, 0.34)');
+      grad.addColorStop(1.0, 'rgba(15, 26, 51, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  useFrame(({ camera }) => {
+    if (!spriteRef.current) return;
+    camDir.set(0, 0.7, 0).sub(camera.position).normalize();
+    spriteRef.current.position.set(
+      camDir.x * 7,
+      0.9 + camDir.y * 7,
+      camDir.z * 7
+    );
+  });
+
+  return (
+    <sprite ref={spriteRef} scale={[34, 24, 1]} renderOrder={-2}>
+      <spriteMaterial
+        map={texture}
+        transparent
+        opacity={0.16}
+        depthWrite={false}
+        toneMapped={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </sprite>
+  );
+}
+
+function CustomStarfield({ isMobile }: { isMobile: boolean }) {
   const matRef = useRef<THREE.ShaderMaterial>(null);
   const { geometry, material } = useMemo(() => {
-    const count = 2200;
+    const count = isMobile ? 950 : 2200;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
@@ -132,7 +197,7 @@ function CustomStarfield() {
     });
 
     return { geometry: geo, material: mat };
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     matRef.current = material;
@@ -1070,11 +1135,15 @@ function FloatingIsland({
   stop,
   position,
   active,
+  isCoarsePointer,
+  arrivalRef,
   onSelect,
 }: {
   stop: StopMeta;
   position: [number, number, number];
   active: boolean;
+  isCoarsePointer: boolean;
+  arrivalRef: RefObject<ArrivalPulse>;
   onSelect: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
@@ -1082,6 +1151,8 @@ function FloatingIsland({
   const hoverLiftRef = useRef(0);
   const hoverScaleRef = useRef(1);
   const lightRef = useRef<THREE.PointLight>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const rockGeo = useMemo(() => createDisplacedRock(2.6, 1, stop.index + 1, 0.75), [stop.index]);
   const debris = useMemo(
@@ -1103,8 +1174,9 @@ function FloatingIsland({
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const lerpF = Math.min(1, dt * 8);
-    hoverLiftRef.current = THREE.MathUtils.lerp(hoverLiftRef.current, hovered ? 0.35 : 0, lerpF);
-    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, hovered ? 1.07 : 1, lerpF);
+    const showHover = !isCoarsePointer && hovered;
+    hoverLiftRef.current = THREE.MathUtils.lerp(hoverLiftRef.current, showHover ? 0.35 : 0, lerpF);
+    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, showHover ? 1.07 : 1, lerpF);
 
     if (groupRef.current) {
       groupRef.current.position.y =
@@ -1113,8 +1185,24 @@ function FloatingIsland({
         Math.sin(clock.getElapsedTime() * 0.78 + stop.index * 1.15) * 0.16;
       groupRef.current.scale.setScalar(hoverScaleRef.current);
     }
+
+    const pulse = arrivalRef.current;
+    const isPulsing = pulse.index === stop.index && pulse.time < 1.35;
+    let flare = 0;
+    if (isPulsing) {
+      const p = pulse.time / 1.35;
+      flare = Math.sin(Math.min(1, p * 2.2) * Math.PI) * (1 - p);
+      if (ringRef.current && ringMatRef.current) {
+        ringRef.current.visible = true;
+        ringRef.current.scale.setScalar(1 + p * 1.9);
+        ringMatRef.current.opacity = Math.max(0, (1 - p) * 0.75);
+      }
+    } else if (ringRef.current) {
+      ringRef.current.visible = false;
+    }
+
     if (lightRef.current) {
-      const targetIntensity = hovered ? 5.5 : active ? 3.5 : 0;
+      const targetIntensity = (showHover ? 5.5 : active ? 3.5 : 0) + flare * 9.5;
       lightRef.current.intensity = THREE.MathUtils.lerp(
         lightRef.current.intensity,
         targetIntensity,
@@ -1123,27 +1211,48 @@ function FloatingIsland({
     }
   });
 
-  const glowBoost = hovered ? 1.5 : active ? 1.2 : 1.0;
+  const glowBoost = !isCoarsePointer && hovered ? 1.5 : active ? 1.25 : 1.0;
 
   return (
     <group
       ref={groupRef}
       position={position}
       onClick={(e) => {
+        if (e.delta > 6) return;
         e.stopPropagation();
         onSelect();
       }}
       onPointerOver={(e) => {
+        if (isCoarsePointer) return;
         e.stopPropagation();
         setHovered(true);
         document.body.style.cursor = 'pointer';
       }}
       onPointerOut={(e) => {
+        if (isCoarsePointer) return;
         e.stopPropagation();
         setHovered(false);
         document.body.style.cursor = 'auto';
       }}
     >
+      <mesh>
+        <sphereGeometry args={[3.25, 12, 10]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <mesh ref={ringRef} position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[2.15, 2.42, 40]} />
+        <meshBasicMaterial
+          ref={ringMatRef}
+          color="#F5CA6F"
+          transparent
+          opacity={0}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+          toneMapped={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
       <mesh geometry={rockGeo} position={[0, -0.32, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={ROCK_WARM} roughness={0.92} flatShading />
       </mesh>
@@ -1187,9 +1296,9 @@ function FloatingIsland({
         decay={1.6}
       />
 
-      {hovered && (
+      {!isCoarsePointer && hovered && (
         <Html position={[0, 4.1, 0]} center distanceFactor={18} zIndexRange={[10, 0]}>
-          <span className="pointer-events-none whitespace-nowrap rounded-full border border-[#E5C585]/55 bg-[#18233A]/92 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.18em] text-[#F2DFB6] uppercase shadow-lg backdrop-blur-md">
+          <span className="pointer-events-none whitespace-nowrap rounded-full border border-[#F3E5AB]/45 bg-[#0F1A33]/92 px-3 py-1 font-mono text-[10px] font-medium tracking-[0.18em] text-[#FFF4D2] uppercase shadow-lg backdrop-blur-md">
             {stop.label}
           </span>
         </Html>
@@ -1198,11 +1307,30 @@ function FloatingIsland({
   );
 }
 
-function OrbitalRibbonAndComet({ activeIndex }: { activeIndex: number }) {
+function OrbitalRibbonAndComet({
+  activeIndex,
+  arrivalRef,
+}: {
+  activeIndex: number;
+  arrivalRef: RefObject<ArrivalPulse>;
+}) {
+  const TRAIL_COUNT = 22;
   const headRef = useRef<THREE.Group>(null);
-  const progressRef = useRef(0);
-  const currentPos = useRef(
-    new THREE.Vector3(ISLAND_POSITIONS[0][0], ISLAND_POSITIONS[0][1] + 2.8, ISLAND_POSITIONS[0][2])
+  const trailRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const uFromRef = useRef(0);
+  const uDeltaRef = useRef(0);
+  const uCurrentRef = useRef(0);
+  const travelRef = useRef({ active: false, time: 0, duration: 1.05 });
+  const prevIdxRef = useRef(activeIndex);
+  const trailPoints = useRef<THREE.Vector3[]>(
+    Array.from(
+      { length: TRAIL_COUNT },
+      () => new THREE.Vector3(ISLAND_POSITIONS[0][0], ISLAND_POSITIONS[0][1] + 2.6, ISLAND_POSITIONS[0][2])
+    )
+  );
+  const headPos = useRef(
+    new THREE.Vector3(ISLAND_POSITIONS[0][0], ISLAND_POSITIONS[0][1] + 2.6, ISLAND_POSITIONS[0][2])
   );
 
   const { curve, curvePoints, tubeGeo } = useMemo(() => {
@@ -1213,26 +1341,68 @@ function OrbitalRibbonAndComet({ activeIndex }: { activeIndex: number }) {
     return { curve: c, curvePoints: cp, tubeGeo: tg };
   }, []);
 
-  useFrame(({ clock }, delta) => {
-    const targetU = activeIndex / STOPS.length;
-    let diff = targetU - progressRef.current;
-    if (diff > 0.5) diff -= 1;
-    if (diff < -0.5) diff += 1;
-    progressRef.current = (progressRef.current + diff * Math.min(1, delta * 1.9) + 1) % 1;
+  useEffect(() => {
+    if (prevIdxRef.current !== activeIndex) {
+      prevIdxRef.current = activeIndex;
+      const targetU = activeIndex / STOPS.length;
+      let diff = targetU - uCurrentRef.current;
+      if (diff > 0.5) diff -= 1;
+      if (diff < -0.5) diff += 1;
+      uFromRef.current = uCurrentRef.current;
+      uDeltaRef.current = diff;
+      travelRef.current.active = true;
+      travelRef.current.time = 0;
+    }
+  }, [activeIndex]);
 
-    const pt = curve.getPointAt(progressRef.current);
-    const tangent = curve.getTangentAt(progressRef.current);
-    const hoverY = 2.6 + Math.sin(clock.getElapsedTime() * 2.2) * 0.22;
-    const goal = new THREE.Vector3(pt.x, pt.y + hoverY, pt.z);
-    currentPos.current.lerp(goal, Math.min(1, delta * 6));
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (travelRef.current.active) {
+      travelRef.current.time += dt;
+      const raw = Math.min(1, travelRef.current.time / travelRef.current.duration);
+      const eased = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+      uCurrentRef.current = (uFromRef.current + uDeltaRef.current * eased + 10) % 1;
+      if (raw >= 1) {
+        travelRef.current.active = false;
+        arrivalRef.current.index = activeIndex;
+        arrivalRef.current.time = 0;
+      }
+    }
+
+    const pt = curve.getPointAt(uCurrentRef.current);
+    const tangent = curve.getTangentAt(uCurrentRef.current);
+    const arcLift = travelRef.current.active
+      ? Math.sin(Math.min(1, travelRef.current.time / travelRef.current.duration) * Math.PI) * 2.4
+      : 0;
+    const hoverY = 2.6 + arcLift + Math.sin(clock.getElapsedTime() * 2.2) * 0.22;
+    headPos.current.set(pt.x, pt.y + hoverY, pt.z);
 
     if (headRef.current) {
-      headRef.current.position.copy(currentPos.current);
+      headRef.current.position.copy(headPos.current);
+      const lookDir = uDeltaRef.current >= 0 ? 1 : -1;
       headRef.current.lookAt(
-        currentPos.current.x + tangent.x,
-        currentPos.current.y + tangent.y,
-        currentPos.current.z + tangent.z
+        headPos.current.x + tangent.x * lookDir,
+        headPos.current.y + tangent.y * lookDir,
+        headPos.current.z + tangent.z * lookDir
       );
+    }
+
+    const arr = trailPoints.current;
+    for (let i = TRAIL_COUNT - 1; i > 0; i--) {
+      arr[i].lerp(arr[i - 1], Math.min(1, dt * 18));
+    }
+    arr[0].copy(headPos.current);
+
+    if (trailRef.current) {
+      for (let i = 0; i < TRAIL_COUNT; i++) {
+        const k = 1 - i / TRAIL_COUNT;
+        const size = (0.04 + k * 0.14) * (travelRef.current.active ? 1.25 : 0.72);
+        dummy.position.copy(arr[i]);
+        dummy.scale.setScalar(size);
+        dummy.updateMatrix();
+        trailRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      trailRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
@@ -1259,6 +1429,18 @@ function OrbitalRibbonAndComet({ activeIndex }: { activeIndex: number }) {
         opacity={0.7}
       />
 
+      <instancedMesh ref={trailRef} args={[undefined, undefined, TRAIL_COUNT]}>
+        <sphereGeometry args={[1, 8, 8]} />
+        <meshBasicMaterial
+          color="#FFD678"
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+          toneMapped={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </instancedMesh>
+
       <group ref={headRef}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <capsuleGeometry args={[0.2, 0.42, 8, 14]} />
@@ -1274,7 +1456,7 @@ function OrbitalRibbonAndComet({ activeIndex }: { activeIndex: number }) {
           <meshBasicMaterial color={CRYSTAL_AMBER} transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
         <pointLight color={GOLD_EMISSIVE} intensity={3.5} distance={9} decay={1.6} />
-        <Sparkles count={28} scale={[0.9, 0.9, 2.8]} position={[0, 0, -1.1]} size={2.6} speed={0.9} color="#FFE08A" />
+        <Sparkles count={22} scale={[0.9, 0.9, 2.6]} position={[0, 0, -1.0]} size={2.4} speed={0.9} color="#FFE08A" />
       </group>
     </group>
   );
@@ -1285,45 +1467,144 @@ function SceneWorld({
   activeIndex,
   drawerOpen,
   resetCount,
+  skyResetCount,
   onSelectStop,
-}: Scene3DProps) {
+}: Scene3DProps & { skyResetCount: number }) {
   const { camera, size } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const parallaxRef = useRef<THREE.Group>(null);
+  const arrivalRef = useRef<ArrivalPulse>({ index: -1, time: 10 });
   const isTransitioningRef = useRef(true);
-  const isResetOverviewRef = useRef(false);
+  const isCoarsePointer = useMemo(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+    []
+  );
+
+  const isMobile = size.width < 768;
+  const isPortrait = size.height > size.width;
+
+  const startCamRef = useRef(new THREE.Vector3(0, 15.5, 34));
+  const midArcRef = useRef(new THREE.Vector3(0, 18, 22));
+  const endCamRef = useRef(new THREE.Vector3(0, 14, 34));
+  const startTargetRef = useRef(new THREE.Vector3(0, 0.2, 0));
+  const endTargetRef = useRef(new THREE.Vector3(0, 0.2, 0));
+  const animRef = useRef({ time: 0, duration: 1.1 });
+
   const lastResetRef = useRef(resetCount);
-  const desiredPos = useRef(new THREE.Vector3(0, 14, 34));
-  const desiredTarget = useRef(new THREE.Vector3(0, 0.2, 0));
+  const lastSkyResetRef = useRef(skyResetCount);
+  const prevModeRef = useRef(mode);
+  const prevIndexRef = useRef(activeIndex);
+  const prevDrawerRef = useRef(drawerOpen);
+  const didInitRef = useRef(false);
 
   const overviewDist = useMemo(() => {
-    const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
+    const aspect = Math.max(0.42, size.width / Math.max(1, size.height));
     const vFovRad = THREE.MathUtils.degToRad(42);
     const hFovHalfTan = Math.tan(vFovRad / 2) * aspect;
-    const distH = 17.6 / hFovHalfTan;
-    const distV = 9.4 / Math.tan(vFovRad / 2);
-    return THREE.MathUtils.clamp(Math.max(distH, distV, 24), 24, 44);
-  }, [size.width, size.height]);
+    const distH = 16.8 / hFovHalfTan;
+    const distV = 10.2 / Math.tan(vFovRad / 2);
+    const cap = isPortrait ? 74 : 46;
+    return THREE.MathUtils.clamp(Math.max(distH, distV, 24), 24, cap);
+  }, [size.width, size.height, isPortrait]);
+
+  const computeAndStartTransition = (toOverview: boolean) => {
+    const controls = controlsRef.current;
+    startCamRef.current.copy(camera.position);
+    if (controls) {
+      startTargetRef.current.copy(controls.target);
+    } else {
+      startTargetRef.current.set(0, 0.1, 0);
+    }
+
+    if (toOverview) {
+      const dist = mode === 'landing' ? Math.min(isPortrait ? 76 : 54, overviewDist * 1.12) : overviewDist;
+      const targetY = mode === 'landing' && isPortrait ? -4.2 : 0.1;
+      endCamRef.current.set(0, dist * (isPortrait ? 0.56 : 0.44), dist * 0.88);
+      endTargetRef.current.set(0, targetY, 0);
+    } else {
+      const pos = getIslandPos(activeIndex);
+      const shot = HERO_SHOTS[activeIndex] ?? HERO_SHOTS[0];
+      const outward = new THREE.Vector3(pos[0], 0, pos[2]).normalize();
+      const tangent = new THREE.Vector3(-outward.z, 0, outward.x);
+
+      const camPos = new THREE.Vector3(
+        pos[0] + outward.x * shot.dist + tangent.x * shot.side,
+        pos[1] + shot.elev,
+        pos[2] + outward.z * shot.dist + tangent.z * shot.side
+      );
+
+      const target = new THREE.Vector3(pos[0], pos[1] + shot.lookY, pos[2]);
+      if (drawerOpen) {
+        if (isPortrait) {
+          target.y -= 1.4;
+        } else {
+          const forward = new THREE.Vector3().subVectors(target, camPos).normalize();
+          const camRight = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+          target.addScaledVector(camRight, 2.15);
+          camPos.addScaledVector(camRight, 0.65);
+        }
+      }
+
+      endCamRef.current.copy(camPos);
+      endTargetRef.current.copy(target);
+    }
+
+    const chord = startCamRef.current.distanceTo(endCamRef.current);
+    midArcRef.current.addVectors(startCamRef.current, endCamRef.current).multiplyScalar(0.5);
+    const outMid = new THREE.Vector3(midArcRef.current.x, 0, midArcRef.current.z);
+    if (outMid.lengthSq() > 0.01) outMid.normalize();
+    midArcRef.current.y += THREE.MathUtils.clamp(chord * 0.28, 2.6, 8.2);
+    midArcRef.current.addScaledVector(outMid, THREE.MathUtils.clamp(chord * 0.14, 0.9, 4.2));
+
+    animRef.current.time = 0;
+    animRef.current.duration = toOverview ? 0.95 : 1.1;
+    isTransitioningRef.current = true;
+  };
 
   useEffect(() => {
+    if (!didInitRef.current) {
+      didInitRef.current = true;
+      computeAndStartTransition(mode === 'landing');
+      return;
+    }
+
     if (lastResetRef.current !== resetCount) {
       lastResetRef.current = resetCount;
-      isResetOverviewRef.current = true;
-      isTransitioningRef.current = true;
+      computeAndStartTransition(true);
+      return;
     }
-  }, [resetCount]);
 
-  useEffect(() => {
-    isResetOverviewRef.current = mode === 'landing';
-    isTransitioningRef.current = true;
-  }, [mode, activeIndex, drawerOpen, overviewDist]);
+    if (lastSkyResetRef.current !== skyResetCount) {
+      lastSkyResetRef.current = skyResetCount;
+      computeAndStartTransition(true);
+      return;
+    }
+
+    const modeChanged = prevModeRef.current !== mode;
+    const indexChanged = prevIndexRef.current !== activeIndex;
+    const drawerClosed = prevDrawerRef.current && !drawerOpen;
+    const drawerOpened = !prevDrawerRef.current && drawerOpen;
+
+    prevModeRef.current = mode;
+    prevIndexRef.current = activeIndex;
+    prevDrawerRef.current = drawerOpen;
+
+    if (modeChanged && mode === 'landing') {
+      computeAndStartTransition(true);
+    } else if (drawerClosed && mode === 'journey') {
+      computeAndStartTransition(true);
+    } else if (modeChanged || indexChanged || drawerOpened) {
+      computeAndStartTransition(false);
+    }
+  }, [mode, activeIndex, drawerOpen, resetCount, skyResetCount]);
 
   useFrame(({ pointer }, delta) => {
     const dt = Math.min(delta, 0.05);
+    arrivalRef.current.time += dt;
 
-    if (parallaxRef.current) {
-      const targetRx = THREE.MathUtils.clamp(pointer.y * 0.05, -0.05, 0.05);
-      const targetRy = THREE.MathUtils.clamp(pointer.x * 0.08, -0.08, 0.08);
+    if (parallaxRef.current && !isCoarsePointer) {
+      const targetRx = THREE.MathUtils.clamp(pointer.y * 0.045, -0.045, 0.045);
+      const targetRy = THREE.MathUtils.clamp(pointer.x * 0.075, -0.075, 0.075);
       parallaxRef.current.rotation.x = THREE.MathUtils.lerp(
         parallaxRef.current.rotation.x,
         targetRx,
@@ -1337,42 +1618,27 @@ function SceneWorld({
     }
 
     const controls = controlsRef.current;
-    if (!controls) return;
+    if (!controls || !isTransitioningRef.current) return;
 
-    if (isTransitioningRef.current) {
-      if (mode === 'landing' || isResetOverviewRef.current) {
-        const dist = mode === 'landing' ? Math.min(54, overviewDist * 1.28) : overviewDist;
-        desiredPos.current.set(0, dist * 0.44, dist * 0.9);
-        desiredTarget.current.set(0, 0.1, 0);
-      } else {
-        const pos = getIslandPos(activeIndex);
-        const radial = new THREE.Vector3(pos[0], 0, pos[2]).normalize();
-        const tangent = new THREE.Vector3(-radial.z, 0, radial.x);
-        const sideShift = drawerOpen ? 2.6 : 0;
+    animRef.current.time += dt;
+    const raw = Math.min(1, animRef.current.time / animRef.current.duration);
+    const e = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    const inv = 1 - e;
 
-        desiredPos.current.set(
-          pos[0] + radial.x * 11.4 + tangent.x * sideShift,
-          pos[1] + 5.1,
-          pos[2] + radial.z * 11.4 + tangent.z * sideShift
-        );
-        desiredTarget.current.set(
-          pos[0] + tangent.x * (drawerOpen ? 2.1 : 0),
-          pos[1] + 1.0,
-          pos[2] + tangent.z * (drawerOpen ? 2.1 : 0)
-        );
-      }
+    camera.position.set(
+      inv * inv * startCamRef.current.x + 2 * inv * e * midArcRef.current.x + e * e * endCamRef.current.x,
+      inv * inv * startCamRef.current.y + 2 * inv * e * midArcRef.current.y + e * e * endCamRef.current.y,
+      inv * inv * startCamRef.current.z + 2 * inv * e * midArcRef.current.z + e * e * endCamRef.current.z
+    );
+    controls.target.lerpVectors(startTargetRef.current, endTargetRef.current, e);
+    controls.update();
 
-      const speed = Math.min(1, dt * 3.6);
-      camera.position.lerp(desiredPos.current, speed);
-      controls.target.lerp(desiredTarget.current, speed);
-      controls.update();
-
-      if (
-        camera.position.distanceTo(desiredPos.current) < 0.08 &&
-        controls.target.distanceTo(desiredTarget.current) < 0.08
-      ) {
-        isTransitioningRef.current = false;
-      }
+    if (
+      raw >= 1 ||
+      (camera.position.distanceTo(endCamRef.current) < 0.06 &&
+        controls.target.distanceTo(endTargetRef.current) < 0.06)
+    ) {
+      isTransitioningRef.current = false;
     }
   });
 
@@ -1380,16 +1646,17 @@ function SceneWorld({
     <>
       <color attach="background" args={['#0F1A33']} />
       <SkySphere />
-      <fog attach="fog" args={['#0F1A33', 65, 160]} />
+      <TwilightAura />
+      <fog attach="fog" args={['#0F1A33', 70, 175]} />
 
       <Environment preset="night" background={false} />
-      <hemisphereLight args={['#5E7CB8', '#1D263B', 0.75]} />
+      <hemisphereLight args={['#5E7CB8', '#1D263B', 0.78]} />
       <directionalLight
         castShadow
         position={[18, 22, 16]}
         intensity={2.4}
         color="#FFE8C2"
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[isMobile ? 1024 : 2048, isMobile ? 1024 : 2048]}
         shadow-bias={-0.0005}
         shadow-camera-left={-22}
         shadow-camera-right={22}
@@ -1399,21 +1666,38 @@ function SceneWorld({
         shadow-camera-far={75}
       />
 
-      <Stars radius={110} depth={60} count={6000} factor={2.2} saturation={0.2} fade speed={0.25} />
-      <CustomStarfield />
+      <Stars
+        radius={110}
+        depth={60}
+        count={isMobile ? 2200 : 5600}
+        factor={2.1}
+        saturation={0.2}
+        fade
+        speed={0.22}
+      />
+      <CustomStarfield isMobile={isMobile} />
       <ShootingStars />
-      <Sparkles count={70} scale={32} size={1.0} speed={0.22} color="#F3E5AB" opacity={0.45} />
-      <CursorGlow />
+      <Sparkles
+        count={isMobile ? 32 : 68}
+        scale={32}
+        size={1.0}
+        speed={0.22}
+        color="#F3E5AB"
+        opacity={0.45}
+      />
+      {!isCoarsePointer && <CursorGlow />}
 
       <group ref={parallaxRef}>
         <AstrolabeCore />
-        <OrbitalRibbonAndComet activeIndex={activeIndex} />
+        <OrbitalRibbonAndComet activeIndex={activeIndex} arrivalRef={arrivalRef} />
         {STOPS.map((stop) => (
           <FloatingIsland
             key={stop.id}
             stop={stop}
             position={getIslandPos(stop.index)}
             active={mode === 'journey' && activeIndex === stop.index}
+            isCoarsePointer={isCoarsePointer}
+            arrivalRef={arrivalRef}
             onSelect={() => onSelectStop(stop.index)}
           />
         ))}
@@ -1423,29 +1707,43 @@ function SceneWorld({
         ref={controlsRef}
         makeDefault
         enableDamping
-        dampingFactor={0.05}
+        dampingFactor={0.06}
         enableZoom
-        minDistance={12}
-        maxDistance={55}
+        minDistance={4.5}
+        maxDistance={isPortrait ? 78 : 55}
         enableRotate
         enablePan={false}
-        minPolarAngle={Math.PI * 0.15}
-        maxPolarAngle={Math.PI * 0.48}
+        minPolarAngle={Math.PI * 0.12}
+        maxPolarAngle={Math.PI * 0.49}
+        touches={{
+          ONE: THREE.TOUCH.ROTATE,
+          TWO: THREE.TOUCH.DOLLY_ROTATE,
+        }}
         onStart={() => {
           isTransitioningRef.current = false;
         }}
       />
 
       <EffectComposer>
-        <Bloom mipmapBlur luminanceThreshold={1.2} intensity={0.35} radius={0.45} />
+        <Bloom
+          mipmapBlur
+          luminanceThreshold={1.18}
+          intensity={isMobile ? 0.25 : 0.38}
+          radius={0.48}
+        />
       </EffectComposer>
     </>
   );
 }
 
 export default function Scene3D(props: Scene3DProps) {
+  const [skyResetCount, setSkyResetCount] = useState(0);
+
   return (
-    <div className="fixed inset-0 h-screen w-screen overflow-hidden">
+    <div
+      style={{ touchAction: 'none' }}
+      className="fixed inset-0 h-[100dvh] w-full touch-none overflow-hidden"
+    >
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -1459,9 +1757,14 @@ export default function Scene3D(props: Scene3DProps) {
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFSoftShadowMap;
         }}
+        onPointerMissed={() => {
+          if (props.mode === 'journey') {
+            setSkyResetCount((c) => c + 1);
+          }
+        }}
         className="h-full w-full"
       >
-        <SceneWorld {...props} />
+        <SceneWorld {...props} skyResetCount={skyResetCount} />
       </Canvas>
     </div>
   );

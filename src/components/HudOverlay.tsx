@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -34,6 +35,8 @@ export interface HudOverlayProps {
   onExpress: () => void;
 }
 
+type SheetMode = 'compact' | 'expanded' | 'minimized';
+
 const STOP_ICONS = [Compass, User, GraduationCap, Briefcase, Layers, Sparkles, Radio];
 const GLASS =
   'border border-[#F3E5AB]/18 bg-[#0F1A33]/82 shadow-[0_16px_50px_rgba(2,6,20,0.75)] backdrop-blur-2xl';
@@ -53,6 +56,42 @@ function LinkedinIcon({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
       <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h3.96V21H3V9.75Zm6.75 0h3.8v1.54h.05c.53-.98 1.82-2.01 3.74-2.01 4 0 4.74 2.63 4.74 6.05V21h-3.96v-5.04c0-1.2-.02-2.75-1.68-2.75-1.68 0-1.94 1.31-1.94 2.66V21H9.75V9.75Z" />
     </svg>
+  );
+}
+
+function SplitFlapTiles({
+  text,
+  accent = false,
+  compact = false,
+}: {
+  text: string;
+  accent?: boolean;
+  compact?: boolean;
+}) {
+  const chars = text.toUpperCase().split('');
+  return (
+    <span key={text} className="inline-flex items-center gap-[2px] align-middle">
+      {chars.map((ch, i) =>
+        ch === ' ' ? (
+          <span key={i} className={compact ? 'inline-block w-1' : 'inline-block w-1.5'} />
+        ) : (
+          <span
+            key={i}
+            style={{ animationDelay: `${Math.min(i * 18, 180)}ms` }}
+            className={`relative inline-flex animate-[flapIn_0.34s_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center rounded-[3px] border font-mono font-semibold leading-none ${
+              compact ? 'h-[19px] min-w-[12px] px-[2px] text-[9.5px]' : 'h-[22px] min-w-[15px] px-[3px] text-[10.5px]'
+            } ${
+              accent
+                ? 'border-[#F3E5AB]/25 bg-[#080E1E]/95 text-[#FFF4D2]'
+                : 'border-white/10 bg-[#080E1E]/80 text-slate-300'
+            }`}
+          >
+            <span className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-black/45" />
+            <span className="relative">{ch}</span>
+          </span>
+        )
+      )}
+    </span>
   );
 }
 
@@ -376,102 +415,191 @@ export default function HudOverlay({
 }: HudOverlayProps) {
   const current = STOPS[activeIndex];
   const next = STOPS[(activeIndex + 1) % STOPS.length];
+  const [sheetMode, setSheetMode] = useState<SheetMode>('compact');
+
+  useEffect(() => {
+    if (drawerOpen) setSheetMode('compact');
+  }, [activeIndex, drawerOpen]);
+
+  const cycleSheetMode = () => {
+    setSheetMode((prev) =>
+      prev === 'compact' ? 'expanded' : prev === 'expanded' ? 'minimized' : 'compact'
+    );
+  };
+
+  const showMobileDock = !drawerOpen || sheetMode === 'minimized';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 text-[#F1F5F9]">
-      <div className="flex items-start justify-between gap-2 p-4">
-        <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onGoLanding}
-            title="Return to Welcome View"
-            aria-label="Return to Welcome View"
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] ${GLASS}`}
-          >
-            <Home className="h-3.5 w-3.5 text-[#F3E5AB]" />
-            <span className="hidden sm:inline">Intro</span>
-          </button>
-          <a
-            href={PORTFOLIO.resume}
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] ${GLASS}`}
-          >
-            <FileText className="h-3.5 w-3.5 text-[#F3E5AB]" />
-            <span>Résumé</span>
-          </a>
-        </div>
-
-        <div
-          className={`pointer-events-auto hidden items-center gap-2 rounded-full px-2.5 py-1.5 md:flex ${GLASS}`}
-        >
-          <button
-            type="button"
-            onClick={onPrev}
-            aria-label="Previous stop"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-300 transition-all hover:border-[#F3E5AB]/50 hover:bg-[#F3E5AB]/10 hover:text-[#F3E5AB]"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <div className="flex items-center gap-2.5 whitespace-nowrap px-2 font-mono text-[11px] tracking-wider uppercase">
-            <span className="rounded-full border border-[#F3E5AB]/25 bg-[#F3E5AB]/10 px-2.5 py-0.5 text-[#FFF8E7]">
-              NOW: {current.label}
-            </span>
-            <span className="text-white/25">/</span>
-            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-slate-300">
-              NEXT: {next.label}
-            </span>
+      <div className="px-3 pt-[calc(0.6rem+env(safe-area-inset-top))] md:px-4 md:pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2">
+            <button
+              type="button"
+              onClick={onGoLanding}
+              title="Return to Welcome View"
+              aria-label="Return to Welcome View"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] md:px-3.5 ${GLASS}`}
+            >
+              <Home className="h-3.5 w-3.5 text-[#F3E5AB]" />
+              <span className="hidden sm:inline">Intro</span>
+            </button>
+            <a
+              href={PORTFOLIO.resume}
+              target="_blank"
+              rel="noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] md:px-4 ${GLASS}`}
+            >
+              <FileText className="h-3.5 w-3.5 text-[#F3E5AB]" />
+              <span>Résumé</span>
+            </a>
           </div>
+
           <button
             type="button"
-            onClick={onNext}
-            aria-label="Next stop"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-300 transition-all hover:border-[#F3E5AB]/50 hover:bg-[#F3E5AB]/10 hover:text-[#F3E5AB]"
+            onClick={() => onSelectStop(6)}
+            className={`pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] md:px-4 ${GLASS}`}
           >
-            <ChevronRight className="h-4 w-4" />
+            <Radio className="h-3.5 w-3.5 text-[#F3E5AB]" />
+            <span>Contact</span>
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onSelectStop(6)}
-          className={`pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB] ${GLASS}`}
-        >
-          <Radio className="h-3.5 w-3.5 text-[#F3E5AB]" />
-          <span>Contact</span>
-        </button>
+        <div className="mt-2 flex justify-center md:-mt-9">
+          <div
+            className={`pointer-events-auto inline-flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-2xl px-1.5 py-1.5 md:gap-2 md:px-2.5 ${GLASS}`}
+          >
+            <button
+              type="button"
+              onClick={onPrev}
+              aria-label="Previous stop"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition-all hover:border-[#F3E5AB]/50 hover:bg-[#F3E5AB]/10 hover:text-[#F3E5AB]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto px-1 font-mono text-[9.5px] tracking-wider whitespace-nowrap uppercase md:gap-2.5 md:px-2 md:text-[10.5px]">
+              <div className="inline-flex items-center gap-1.5">
+                <span className="text-[#F3E5AB]/90">NOW:</span>
+                <span className="hidden md:inline-flex">
+                  <SplitFlapTiles text={current.label} accent />
+                </span>
+                <span className="inline-flex md:hidden">
+                  <SplitFlapTiles text={current.shortLabel} accent compact />
+                </span>
+              </div>
+              <span className="text-white/25">/</span>
+              <div className="inline-flex items-center gap-1.5">
+                <span className="text-slate-400">NEXT:</span>
+                <span className="hidden md:inline-flex">
+                  <SplitFlapTiles text={next.label} />
+                </span>
+                <span className="inline-flex md:hidden">
+                  <SplitFlapTiles text={next.shortLabel} compact />
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onNext}
+              aria-label="Next stop"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition-all hover:border-[#F3E5AB]/50 hover:bg-[#F3E5AB]/10 hover:text-[#F3E5AB]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div
-        className={`pointer-events-auto mx-4 flex items-center justify-between rounded-full px-2 py-1.5 md:hidden ${GLASS}`}
+      <section
+        className={`fixed inset-x-0 z-20 flex flex-col overflow-hidden transition-all duration-300 md:hidden ${GLASS} ${
+          sheetMode === 'minimized'
+            ? 'inset-x-3 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] rounded-2xl px-4 py-2'
+            : `bottom-0 rounded-t-3xl px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] ${
+                sheetMode === 'expanded' ? 'max-h-[68dvh]' : 'max-h-[42dvh]'
+              }`
+        } ${
+          drawerOpen
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-[115%] opacity-0'
+        }`}
       >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F3E5AB]/45 to-transparent" />
+
         <button
           type="button"
-          onClick={onPrev}
-          aria-label="Previous stop"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:text-[#F3E5AB]"
+          onClick={cycleSheetMode}
+          aria-label="Toggle panel height"
+          className="mx-auto mb-1.5 flex w-16 shrink-0 cursor-pointer items-center justify-center py-1"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <span className="h-1 w-10 rounded-full bg-[#F3E5AB]/40 transition-colors hover:bg-[#F3E5AB]/70" />
         </button>
-        <div className="whitespace-nowrap font-mono text-[10px] tracking-wider uppercase">
-          <span className="text-[#FFF8E7]">NOW: {current.shortLabel}</span>
-          <span className="mx-1.5 text-white/25">/</span>
-          <span className="text-slate-300">NEXT: {next.shortLabel}</span>
+
+        <div className="flex shrink-0 items-center justify-between gap-2 pb-1.5">
+          <button
+            type="button"
+            onClick={cycleSheetMode}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+          >
+            <span className="shrink-0 rounded-full border border-[#F3E5AB]/30 bg-[#F3E5AB]/10 px-2 py-0.5 font-mono text-[9.5px] tracking-[0.16em] text-[#F3E5AB] uppercase">
+              {current.code}
+            </span>
+            <h2 className="truncate bg-gradient-to-r from-[#FFF9E6] via-[#F3E5AB] to-[#D4AF6A] bg-clip-text text-base font-bold tracking-tight text-transparent">
+              {current.label}
+            </h2>
+          </button>
+          <button
+            type="button"
+            onClick={onCloseDrawer}
+            aria-label="Close panel"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition-all hover:border-[#F3E5AB]/50 hover:text-[#F3E5AB]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onNext}
-          aria-label="Next stop"
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:text-[#F3E5AB]"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
+
+        {sheetMode !== 'minimized' && (
+          <>
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-white/10 py-2">
+              <DrawerContent stopId={current.id} />
+              <div className="mt-3 pb-1">
+                <button
+                  type="button"
+                  onClick={onExpress}
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/35 hover:bg-white/[0.07]"
+                >
+                  <Zap className="h-3.5 w-3.5 text-[#F3E5AB]" />
+                  <span>Express: 30-second version</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 border-t border-white/10 pt-2.5">
+              <button
+                type="button"
+                onClick={onNext}
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F5E1A4] to-[#E5C168] px-4 py-2 text-xs font-semibold text-[#0B1226] shadow-[0_8px_24px_rgba(243,229,171,0.2)] transition-all hover:brightness-105"
+              >
+                <span className="truncate">Continue to {next.shortLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={onCloseDrawer}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-white/25 hover:text-[#FFF8E7]"
+              >
+                Close
+              </button>
+            </div>
+          </>
+        )}
+      </section>
 
       <aside
-        className={`pointer-events-auto fixed top-20 right-4 bottom-20 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-3xl text-left transition-all duration-300 ${GLASS} ${
+        className={`fixed top-20 right-4 bottom-20 hidden w-[360px] flex-col overflow-hidden rounded-3xl text-left transition-all duration-300 md:flex ${GLASS} ${
           drawerOpen
-            ? 'translate-x-0 opacity-100'
+            ? 'pointer-events-auto translate-x-0 opacity-100'
             : 'pointer-events-none translate-x-[112%] opacity-0'
         }`}
       >
@@ -497,53 +625,56 @@ export default function HudOverlay({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pr-3 pb-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pr-3 pb-4">
           <div className="pr-1">
             <DrawerContent stopId={current.id} />
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={onExpress}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/35 hover:bg-white/[0.07]"
+              >
+                <Zap className="h-3.5 w-3.5 text-[#F3E5AB]" />
+                <span>Express: 30-second version</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-white/10 bg-[#0B1328]/45 px-5 py-3.5">
+        <div className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-[#0B1328]/45 px-5 py-3">
           <button
             type="button"
             onClick={onNext}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#F5E1A4] to-[#E5C168] px-4 py-2 text-xs font-semibold text-[#0B1226] shadow-[0_8px_28px_rgba(243,229,171,0.2)] transition-all hover:brightness-105"
+            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F5E1A4] to-[#E5C168] px-4 py-2 text-xs font-semibold text-[#0B1226] shadow-[0_8px_28px_rgba(243,229,171,0.2)] transition-all hover:brightness-105"
           >
             <span>Continue to {next.shortLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
-            onClick={onExpress}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-1.5 text-xs font-medium text-slate-200 transition-all hover:border-[#F3E5AB]/35 hover:bg-white/[0.07]"
-          >
-            <Zap className="h-3.5 w-3.5 text-[#F3E5AB]" />
-            <span>Express: 30-second version</span>
-          </button>
-          <button
-            type="button"
             onClick={onCloseDrawer}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-1.5 text-xs font-medium text-slate-300 transition-all hover:border-white/25 hover:text-[#FFF8E7]"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-xs font-medium text-slate-200 transition-all hover:border-white/25 hover:text-[#FFF8E7]"
           >
-            <X className="h-3.5 w-3.5" />
-            <span>Close</span>
+            Close
           </button>
         </div>
       </aside>
 
       <div
-        className={`pointer-events-auto fixed bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-2 ${GLASS}`}
+        className={`no-scrollbar fixed bottom-[calc(0.65rem+env(safe-area-inset-bottom))] left-1/2 max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5 transition-all duration-200 md:bottom-4 md:flex md:overflow-visible md:px-2.5 md:py-2 ${GLASS} ${
+          showMobileDock ? 'pointer-events-auto flex' : 'pointer-events-none hidden md:flex'
+        }`}
       >
         {STOPS.map((stop, idx) => {
           const Icon = STOP_ICONS[idx];
           const isActive = idx === activeIndex;
           return (
-            <div key={stop.id} className="group relative flex items-center justify-center">
+            <div key={stop.id} className="group relative flex shrink-0 items-center justify-center">
               <button
                 type="button"
                 onClick={() => onSelectStop(idx)}
                 aria-label={stop.label}
-                className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-all ${
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all md:h-9 md:w-9 ${
                   isActive
                     ? 'bg-gradient-to-b from-[#F5E1A4] to-[#DFB95E] text-[#0B1226] shadow-[0_0_20px_rgba(243,229,171,0.35)]'
                     : 'text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
@@ -551,23 +682,23 @@ export default function HudOverlay({
               >
                 <Icon className="h-4 w-4" />
               </button>
-              <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F3E5AB]/20 bg-[#0F1A33]/95 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#FFF8E7] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
+              <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F3E5AB]/20 bg-[#0F1A33]/95 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#FFF8E7] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 md:block">
                 {stop.shortLabel}
               </span>
             </div>
           );
         })}
-        <div className="mx-1.5 h-5 w-px bg-white/12" />
-        <div className="group relative flex items-center justify-center">
+        <div className="mx-1 h-5 w-px shrink-0 bg-white/12 md:mx-1.5" />
+        <div className="group relative flex shrink-0 items-center justify-center">
           <button
             type="button"
             onClick={onResetCamera}
             aria-label="Reset camera"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-all hover:bg-white/[0.07] hover:text-[#F3E5AB]"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-all hover:bg-white/[0.07] hover:text-[#F3E5AB] md:h-9 md:w-9"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
-          <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F3E5AB]/20 bg-[#0F1A33]/95 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#FFF8E7] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
+          <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full border border-[#F3E5AB]/20 bg-[#0F1A33]/95 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#FFF8E7] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 md:block">
             Reset
           </span>
         </div>

@@ -11,12 +11,14 @@
   body,
   #root {
     width: 100%;
-    height: 100%;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #0f1a33;
-    color: #f1f5f9;
+    overscroll-behavior: none;
+    background-color: #0F1A33;
+    color: #F1F5F9;
+    -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -40,12 +42,12 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(243, 229, 171, 0.28) transparent;
+  scrollbar-color: rgba(243, 229, 171, 0.3) transparent;
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 3px;
+  height: 3px;
 }
 
 ::-webkit-scrollbar-track {
@@ -53,10 +55,34 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(243, 229, 171, 0.28);
+  background: rgba(243, 229, 171, 0.3);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(243, 229, 171, 0.5);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes flapIn {
+  0% {
+    transform: perspective(200px) rotateX(-78deg);
+    opacity: 0.2;
+  }
+  55% {
+    transform: perspective(200px) rotateX(12deg);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(200px) rotateX(0deg);
+    opacity: 1;
+  }
 }

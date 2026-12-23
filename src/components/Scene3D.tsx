@@ -1308,6 +1308,152 @@ function ProjectPins({
   );
 }
 
+function createPlanetBandTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0.0, '#9C856B');
+    grad.addColorStop(0.18, '#E2D3B8');
+    grad.addColorStop(0.32, '#C9B190');
+    grad.addColorStop(0.46, '#9C856B');
+    grad.addColorStop(0.62, '#DEC7A4');
+    grad.addColorStop(0.78, '#B89E7E');
+    grad.addColorStop(1.0, '#8D765C');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,244,220,0.14)' : 'rgba(92,70,50,0.12)';
+      ctx.fillRect(0, i * 9 + 2, 256, 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCraterMoonTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#7E859B';
+    ctx.fillRect(0, 0, 256, 128);
+    const craters = [
+      [42, 40, 16], [118, 30, 11], [192, 52, 19], [78, 86, 14],
+      [152, 92, 12], [228, 88, 9], [16, 76, 8], [136, 62, 7],
+    ];
+    craters.forEach(([x, y, r]) => {
+      const rim = ctx.createRadialGradient(x, y, r * 0.65, x, y, r * 1.15);
+      rim.addColorStop(0, 'rgba(182, 190, 212, 0.35)');
+      rim.addColorStop(1, 'rgba(126, 133, 155, 0)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(85, 92, 114, 0.72)';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDesertPlanetTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0.0, '#8F5D40');
+    grad.addColorStop(0.35, '#C68F62');
+    grad.addColorStop(0.65, '#B27A50');
+    grad.addColorStop(1.0, '#7F5036');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(235,190,140,0.22)' : 'rgba(110,60,38,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(40 + i * 38, 28 + (i % 3) * 32, 34, 8, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createIceMoonTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 256, 128);
+    grad.addColorStop(0.0, '#C6DCF0');
+    grad.addColorStop(0.5, '#A6C2DE');
+    grad.addColorStop(1.0, '#8BA8C9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = 'rgba(235,246,255,0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, 36);
+    ctx.lineTo(140, 52);
+    ctx.lineTo(240, 34);
+    ctx.moveTo(20, 92);
+    ctx.lineTo(180, 74);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function IslandPebbles({ seed, radius }: { seed: number; radius: number }) {
+  const ref = useRef<THREE.Group>(null);
+  const pebbles = useMemo(
+    () =>
+      Array.from({ length: 3 }, (_, i) => {
+        const a = seed * 1.3 + i * 2.15;
+        const r = radius * (0.48 + (i % 2) * 0.28);
+        return {
+          pos: [Math.cos(a) * r, -1.65 - i * 0.42, Math.sin(a) * r] as [number, number, number],
+          s: 0.16 + (i % 2) * 0.08,
+          rot: [i * 0.5, a, 0.3] as [number, number, number],
+        };
+      }),
+    [seed, radius]
+  );
+
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    ref.current.position.y = Math.sin(clock.getElapsedTime() * 1.15 + seed) * 0.11;
+  });
+
+  return (
+    <group ref={ref}>
+      {pebbles.map((p, i) => (
+        <mesh key={i} position={p.pos} rotation={p.rot} scale={p.s}>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={i % 2 === 0 ? '#785240' : '#4E382F'} roughness={0.92} flatShading />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function FloatingIsland({
   stop,
   config,
@@ -1436,6 +1582,8 @@ function FloatingIsland({
 
       <IslandBuilding index={stop.index} glowTex={glowTex} />
 
+      <IslandPebbles seed={stop.index + 1} radius={config.rockRadius} />
+
       {stop.id === 'projects' && (
         <ProjectPins
           active={active}
@@ -1457,6 +1605,107 @@ function FloatingIsland({
   );
 }
 
+const ORBIT_BODIES = [
+  { rx: 14.8, rz: 14.2, tilt: [0.16, 0.12, 0.08] as [number, number, number], speed: 0.14, phase: 0.4, radius: 0.48, rotSpeed: 0.35, ringed: true, kind: 'gas' as const },
+  { rx: 12.6, rz: 11.9, tilt: [-0.3, -0.18, 0.22] as [number, number, number], speed: -0.18, phase: 2.0, radius: 0.32, rotSpeed: 0.48, ringed: false, kind: 'crater' as const },
+  { rx: 10.6, rz: 10.2, tilt: [0.12, 0.08, -0.14] as [number, number, number], speed: 0.22, phase: 3.7, radius: 0.26, rotSpeed: 0.62, ringed: false, kind: 'desert' as const },
+  { rx: 14.8, rz: 14.2, tilt: [0.16, 0.12, 0.08] as [number, number, number], speed: 0.14, phase: 3.6, radius: 0.24, rotSpeed: 0.55, ringed: false, kind: 'ice' as const },
+  { rx: 12.6, rz: 11.9, tilt: [-0.3, -0.18, 0.22] as [number, number, number], speed: -0.18, phase: 5.2, radius: 0.34, rotSpeed: 0.4, ringed: true, kind: 'crater' as const },
+];
+
+const WAKE_COUNT = 8;
+
+function OrbitSparkleDust({ radius }: { radius: number }) {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const { geo, mat } = useMemo(() => {
+    const count = 90;
+    const pos = new Float32Array(count * 3);
+    const phases = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const r = radius + (Math.random() - 0.5) * 0.7;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = (Math.random() - 0.5) * 0.4;
+      pos[i * 3 + 2] = Math.sin(a) * r;
+      phases[i] = Math.random() * Math.PI * 2;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `
+        attribute float aPhase;
+        uniform float uTime;
+        varying float vAlpha;
+        void main() {
+          vAlpha = 0.3 + 0.5 * (0.5 + 0.5 * sin(uTime * 1.4 + aPhase));
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = 2.6;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float falloff = smoothstep(0.5, 0.0, d);
+          gl_FragColor = vec4(0.95, 0.84, 0.58, falloff * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return { geo: g, mat: m };
+  }, [radius]);
+
+  useEffect(() => {
+    matRef.current = mat;
+    return () => {
+      geo.dispose();
+      mat.dispose();
+    };
+  }, [geo, mat]);
+
+  useFrame(({ clock }) => {
+    if (matRef.current) matRef.current.uniforms.uTime.value = clock.getElapsedTime();
+  });
+
+  return <points geometry={geo} material={mat} />;
+}
+
+function DashedHaloRing({ radius }: { radius: number }) {
+  const lineObj = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineDashedMaterial({
+      color: '#C9AD78',
+      dashSize: 0.45,
+      gapSize: 0.45,
+      transparent: true,
+      opacity: 0.28,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    return line;
+  }, [radius]);
+
+  useEffect(() => {
+    return () => {
+      lineObj.geometry.dispose();
+      (lineObj.material as THREE.Material).dispose();
+    };
+  }, [lineObj]);
+
+  return <primitive object={lineObj} />;
+}
+
 function LuminousOrbits({
   activeIndex,
   glowTex,
@@ -1466,28 +1715,80 @@ function LuminousOrbits({
   glowTex: THREE.CanvasTexture;
   arrivalRef: RefObject<ArrivalPulse>;
 }) {
-  const m1 = useRef<THREE.Group>(null);
-  const m2 = useRef<THREE.Group>(null);
-  const m3 = useRef<THREE.Group>(null);
-  const m4 = useRef<THREE.Group>(null);
-  const m5 = useRef<THREE.Group>(null);
+  const planetGroups = useRef<Array<THREE.Group | null>>([]);
+  const planetMeshes = useRef<Array<THREE.Mesh | null>>([]);
   const cometRef = useRef<THREE.Group>(null);
   const uFromRef = useRef(activeIndex / STOPS.length);
   const uDeltaRef = useRef(0);
   const uCurrentRef = useRef(activeIndex / STOPS.length);
   const travelRef = useRef({ active: false, time: 0, duration: 1.05 });
   const prevIdxRef = useRef(activeIndex);
+  const anglesRef = useRef(ORBIT_BODIES.map((b) => b.phase));
+
+  const gasTex = useMemo(() => createPlanetBandTexture(), []);
+  const craterTex = useMemo(() => createCraterMoonTexture(), []);
+  const desertTex = useMemo(() => createDesertPlanetTexture(), []);
+  const iceTex = useMemo(() => createIceMoonTexture(), []);
+
+  const wakeGeos = useMemo(() => {
+    return ORBIT_BODIES.map(() => {
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(WAKE_COUNT * 3);
+      const alpha = new Float32Array(WAKE_COUNT);
+      for (let j = 0; j < WAKE_COUNT; j++) alpha[j] = (1 - j / WAKE_COUNT) * 0.68;
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+      return g;
+    });
+  }, []);
+
+  const wakeMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: `
+          attribute float aAlpha;
+          varying float vAlpha;
+          void main() {
+            vAlpha = aAlpha;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = 3.2 * (0.4 + vAlpha);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float falloff = smoothstep(0.5, 0.0, d);
+            gl_FragColor = vec4(0.96, 0.85, 0.62, falloff * vAlpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    []
+  );
 
   const { curve, mainTubeGeo } = useMemo(() => {
     const pts = ISLAND_CONFIGS.map((cfg) => new THREE.Vector3(cfg.pos[0], cfg.pos[1] + 0.3, cfg.pos[2]));
     const c = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.55);
-    const tg = new THREE.TubeGeometry(c, 128, 0.042, 6, true);
+    const tg = new THREE.TubeGeometry(c, 128, 0.022, 6, true);
     return { curve: c, mainTubeGeo: tg };
   }, []);
 
   useEffect(() => {
-    return () => mainTubeGeo.dispose();
-  }, [mainTubeGeo]);
+    return () => {
+      mainTubeGeo.dispose();
+      gasTex.dispose();
+      craterTex.dispose();
+      desertTex.dispose();
+      iceTex.dispose();
+      wakeGeos.forEach((g) => g.dispose());
+      wakeMat.dispose();
+    };
+  }, [mainTubeGeo, gasTex, craterTex, desertTex, iceTex, wakeGeos, wakeMat]);
 
   useEffect(() => {
     if (prevIdxRef.current !== activeIndex) {
@@ -1503,15 +1804,29 @@ function LuminousOrbits({
     }
   }, [activeIndex]);
 
-  useFrame(({ clock }, delta) => {
-    const t = clock.getElapsedTime();
+  useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
 
-    if (m1.current) m1.current.position.set(Math.cos(t * 0.16) * 14.8, Math.sin(t * 0.16) * 2.1, Math.sin(t * 0.16) * 14.8);
-    if (m2.current) m2.current.position.set(Math.cos(-t * 0.12 + 1.8) * 12.6, Math.sin(-t * 0.12 + 1.8) * 3.8, Math.sin(-t * 0.12 + 1.8) * 12.6);
-    if (m3.current) m3.current.position.set(Math.cos(t * 0.2 + 3.6) * 10.6, Math.cos(t * 0.2 + 3.6) * 1.4, Math.sin(t * 0.2 + 3.6) * 10.6);
-    if (m4.current) m4.current.position.set(Math.cos(-t * 0.18 + 5.1) * 14.8, Math.sin(-t * 0.18 + 5.1) * 2.1, Math.sin(-t * 0.18 + 5.1) * 14.8);
-    if (m5.current) m5.current.position.set(Math.cos(t * 0.14 + 0.7) * 12.6, Math.sin(t * 0.14 + 0.7) * 3.8, Math.sin(t * 0.14 + 0.7) * 12.6);
+    for (let i = 0; i < ORBIT_BODIES.length; i++) {
+      const b = ORBIT_BODIES[i];
+      const nextAngle = anglesRef.current[i] + dt * b.speed;
+      anglesRef.current[i] = nextAngle;
+      const grp = planetGroups.current[i];
+      if (grp) {
+        grp.position.set(Math.cos(nextAngle) * b.rx, 0, Math.sin(nextAngle) * b.rz);
+      }
+      const mesh = planetMeshes.current[i];
+      if (mesh) {
+        mesh.rotation.y += dt * b.rotSpeed;
+      }
+      const attr = wakeGeos[i].attributes.position as THREE.BufferAttribute;
+      const dir = b.speed >= 0 ? -1 : 1;
+      for (let j = 0; j < WAKE_COUNT; j++) {
+        const wa = nextAngle + dir * (j + 1) * 0.045;
+        attr.setXYZ(j, Math.cos(wa) * b.rx, 0, Math.sin(wa) * b.rz);
+      }
+      attr.needsUpdate = true;
+    }
 
     if (travelRef.current.active) {
       travelRef.current.time += dt;
@@ -1534,69 +1849,87 @@ function LuminousOrbits({
     }
   });
 
+  const texByKind = (kind: (typeof ORBIT_BODIES)[number]['kind']) =>
+    kind === 'gas' ? gasTex : kind === 'crater' ? craterTex : kind === 'desert' ? desertTex : iceTex;
+
   return (
     <group>
       <mesh geometry={mainTubeGeo}>
-        <meshBasicMaterial color="#D9B878" transparent opacity={0.62} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2 - 0.14, 0.12, 0.08]}>
-        <torusGeometry args={[14.8, 0.045, 8, 96]} />
-        <meshBasicMaterial color="#E8C988" transparent opacity={0.58} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2 + 0.31, -0.18, 0.22]}>
-        <torusGeometry args={[12.6, 0.036, 8, 96]} />
-        <meshBasicMaterial color="#D9B878" transparent opacity={0.56} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2 - 0.1, 0.08, -0.14]}>
-        <torusGeometry args={[10.6, 0.032, 8, 84]} />
-        <meshBasicMaterial color="#E8C988" transparent opacity={0.55} depthWrite={false} />
+        <meshBasicMaterial color="#E8CA8A" transparent opacity={0.52} depthWrite={false} />
       </mesh>
 
-      <group ref={m1}>
-        <mesh>
-          <dodecahedronGeometry args={[0.42, 1]} />
-          <meshStandardMaterial color="#C8AE90" roughness={0.85} flatShading />
+      <group rotation={[0.16, 0.12, 0.08]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[14.8, 0.022, 8, 96]} />
+          <meshBasicMaterial color="#E8CA8A" transparent opacity={0.52} depthWrite={false} />
         </mesh>
-        <mesh rotation={[Math.PI / 2 - 0.45, 0.2, 0]}>
-          <ringGeometry args={[0.56, 0.78, 24]} />
-          <meshBasicMaterial color="#E2D6BE" side={THREE.DoubleSide} transparent opacity={0.72} />
+        <DashedHaloRing radius={15.15} />
+        <OrbitSparkleDust radius={14.8} />
+      </group>
+
+      <group rotation={[-0.3, -0.18, 0.22]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[12.6, 0.022, 8, 96]} />
+          <meshBasicMaterial color="#E8CA8A" transparent opacity={0.48} depthWrite={false} />
+        </mesh>
+        <DashedHaloRing radius={12.95} />
+      </group>
+
+      <group rotation={[0.12, 0.08, -0.14]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[10.6, 0.02, 8, 84]} />
+          <meshBasicMaterial color="#E8CA8A" transparent opacity={0.44} depthWrite={false} />
         </mesh>
       </group>
-      <group ref={m2}>
-        <mesh>
-          <dodecahedronGeometry args={[0.28, 0]} />
-          <meshStandardMaterial color="#7A819A" roughness={0.88} flatShading />
-        </mesh>
-      </group>
-      <group ref={m3}>
-        <mesh>
-          <dodecahedronGeometry args={[0.22, 0]} />
-          <meshStandardMaterial color="#E2D6BE" roughness={0.85} flatShading />
-        </mesh>
-      </group>
-      <group ref={m4}>
-        <mesh>
-          <dodecahedronGeometry args={[0.26, 0]} />
-          <meshStandardMaterial color="#C8AE90" roughness={0.85} flatShading />
-        </mesh>
-      </group>
-      <group ref={m5}>
-        <mesh>
-          <dodecahedronGeometry args={[0.3, 1]} />
-          <meshStandardMaterial color="#7A819A" roughness={0.86} flatShading />
-        </mesh>
-        <mesh rotation={[Math.PI / 2 - 0.3, -0.25, 0]}>
-          <ringGeometry args={[0.42, 0.56, 20]} />
-          <meshBasicMaterial color="#E2D6BE" side={THREE.DoubleSide} transparent opacity={0.62} />
-        </mesh>
-      </group>
+
+      {ORBIT_BODIES.map((b, i) => (
+        <group key={i} rotation={b.tilt}>
+          <points geometry={wakeGeos[i]} material={wakeMat} />
+          <group
+            ref={(el) => {
+              planetGroups.current[i] = el;
+            }}
+          >
+            <mesh
+              ref={(el) => {
+                planetMeshes.current[i] = el;
+              }}
+            >
+              <sphereGeometry args={[b.radius, 18, 14]} />
+              <meshStandardMaterial map={texByKind(b.kind)} roughness={0.82} metalness={0.05} />
+            </mesh>
+            {b.ringed && (
+              <mesh rotation={[Math.PI / 2 - 0.42, 0.2, 0]}>
+                <ringGeometry args={[b.radius * 1.32, b.radius * 1.88, 28]} />
+                <meshBasicMaterial
+                  color="#DEC79B"
+                  side={THREE.DoubleSide}
+                  transparent
+                  opacity={0.55}
+                  depthWrite={false}
+                />
+              </mesh>
+            )}
+            <sprite scale={[b.radius * 3.8, b.radius * 3.8, 1]}>
+              <spriteMaterial
+                map={glowTex}
+                transparent
+                opacity={0.32}
+                depthWrite={false}
+                toneMapped={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </sprite>
+          </group>
+        </group>
+      ))}
 
       <group ref={cometRef}>
         <mesh>
-          <octahedronGeometry args={[0.18, 0]} />
+          <octahedronGeometry args={[0.16, 0]} />
           <meshBasicMaterial color="#FFF0BF" toneMapped={false} />
         </mesh>
-        <sprite scale={[1.65, 1.65, 1]}>
+        <sprite scale={[1.55, 1.55, 1]}>
           <spriteMaterial
             map={glowTex}
             transparent

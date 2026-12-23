@@ -138,7 +138,7 @@ export const PORTFOLIO = {
   roleLine: 'B.Tech Computer Engineering Student · Full Stack Developer · Technical Leader',
   location: 'Vallabh Vidyanagar, India',
   photo: '/Dhruva.jpg',
-  resume: '/Dhruva_Meditab.pdf',
+  resume: '/Dhruva_Resume_Updated.pdf',
   tagline:
     'Analytical Computer Engineering student & full-stack developer architecting high-concurrency platforms and secure web applications.',
   summary:

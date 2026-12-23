@@ -44,11 +44,10 @@ export interface HudOverlayProps {
 }
 
 type SheetMode = 'compact' | 'expanded' | 'minimized';
-type ProjectTab = 'overview' | 'stack' | 'archive';
 
 const STOP_RAIL = [
   { num: '01', rail: 'HOME', dock: 'Overview', eyebrow: 'LEVEL 01 // OVERVIEW', title: 'Observatory Core', target: 'OVERVIEW' },
-  { num: '02', rail: 'ABOUT', dock: 'About', eyebrow: 'LEVEL 02 // PROFILE', title: 'About Me', target: 'ABOUT' },
+  { num: '02', rail: 'ABOUT', dock: 'About', eyebrow: 'LEVEL 02 // ABOUT ME', title: 'About Dhruva', target: 'ABOUT' },
   { num: '03', rail: 'EDUCATION', dock: 'Study', eyebrow: 'LEVEL 03 // ACADEMICS', title: 'Education', target: 'STUDY' },
   { num: '04', rail: 'EXPERIENCE', dock: 'Experience', eyebrow: 'LEVEL 04 // INTERNSHIPS', title: 'Experience', target: 'EXPERIENCE' },
   { num: '05', rail: 'PROJECTS', dock: 'Projects', eyebrow: 'LEVEL 05 // PROJECT ARCHIVE', title: 'The High Archive', target: 'PROJECTS' },
@@ -58,6 +57,38 @@ const STOP_RAIL = [
 
 const DOCK_ICONS = [Home, User, BookOpen, Briefcase, FolderOpen, Wrench, Mail];
 const GLASS = 'border border-[#E8CA8A]/28 bg-[#141B2D]/82 backdrop-blur-xl';
+const CLOSE_CORAL =
+  'bg-[#21283B] hover:bg-[#2A334B] border border-[#3C4359] text-[#E9ECF4] rounded-lg h-9 px-3.5 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors';
+
+const ABOUT_HIGHLIGHTS = [
+  {
+    title: 'Full-Stack Engineering',
+    desc: 'React, Node.js, Express & MongoDB platforms with encrypted workflows.',
+  },
+  {
+    title: 'Technical Leadership',
+    desc: 'Training & Placement Coordinator & Developer Head at BVM.',
+  },
+  {
+    title: 'Applied ML & Mobile',
+    desc: 'BoT-SORT CCTV tracking, live ML inference APIs & Flutter apps.',
+  },
+];
+
+const ABOUT_TAGS = [
+  'React.js',
+  'Node.js',
+  'Express',
+  'MongoDB',
+  'TypeScript',
+  'Python',
+  'Flutter',
+  'REST APIs',
+];
+
+function shortProjectLabel(name: string) {
+  return name.replace(' Official Website', '');
+}
 
 function formatRa(azStr: string) {
   const az = Number.parseFloat(azStr) || 0;
@@ -192,141 +223,132 @@ function BrassReticle({
 function DrawerBody({
   stopId,
   selectedProjectIndex,
-  projectTab,
   onSelectProject,
-  onSetProjectTab,
 }: {
   stopId: StopId;
   selectedProjectIndex: number;
-  projectTab: ProjectTab;
   onSelectProject: (idx: number) => void;
-  onSetProjectTab: (tab: ProjectTab) => void;
 }) {
   if (stopId === 'projects') {
     const proj = PORTFOLIO.projects[selectedProjectIndex] ?? PORTFOLIO.projects[0];
-    return (
-      <div className="space-y-3">
-        <div>
-          <h3 className="text-[19px] leading-tight font-semibold tracking-tight text-[#F7F1E5]">
-            {proj.name}
-          </h3>
-          <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#A4ACC0]">
-            {proj.desc}
-          </p>
-        </div>
+    const eyebrowTag = proj.highlight ?? proj.stack[0] ?? 'Project';
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {([
-            ['overview', 'Overview'],
-            ['stack', 'Stack'],
-            ['archive', `All (${PORTFOLIO.projects.length})`],
-          ] as Array<[ProjectTab, string]>).map(([id, label]) => {
-            const active = projectTab === id;
+    return (
+      <div className="space-y-3.5">
+        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible">
+          {PORTFOLIO.projects.map((item, idx) => {
+            const active = idx === selectedProjectIndex;
             return (
               <button
-                key={id}
+                key={item.name}
                 type="button"
-                onClick={() => onSetProjectTab(id)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                onClick={() => onSelectProject(idx)}
+                className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors ${
                   active
-                    ? 'border border-[#E8CA8A]/45 bg-[#E8CA8A]/14 text-[#F0D598]'
-                    : 'border border-transparent text-[#8E97AD] hover:text-[#F5EFE4]'
+                    ? 'border-[#E8CA8A]/55 bg-[#E8CA8A]/16 text-[#F3D89B]'
+                    : 'border-[#2F374C] bg-[#1B2235]/80 text-[#98A1B5] hover:text-[#F5EFE4]'
                 }`}
               >
-                {label}
+                {shortProjectLabel(item.name)}
               </button>
             );
           })}
         </div>
 
-        {projectTab === 'overview' && (
-          <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3 py-0.5">
-              {PORTFOLIO.metrics.map((m) => (
-                <div key={m.label}>
-                  <p className="font-display text-[24px] leading-none text-[#F6EFE3]">
-                    {m.value}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-[#8E96AA]">{m.label}</p>
+        <div className="space-y-1.5">
+          <p className="font-mono-tech text-[10px] tracking-[0.14em] text-[#E8CA8A]/85 uppercase">
+            {eyebrowTag}
+          </p>
+          <h3 className="font-display text-2xl leading-tight text-[#F5EFE4] md:text-[26px]">
+            {proj.name}
+          </h3>
+          <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{proj.desc}</p>
+        </div>
+
+        {proj.highlight && (
+          <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 px-3 py-2.5">
+            <p className="font-mono-tech text-[9.5px] tracking-[0.14em] text-[#8E96AA] uppercase">
+              Highlight
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-[12px] font-medium text-[#F5EFE4]">
+              <span className="text-[#F0D493]">✦</span>
+              <span>{proj.highlight}</span>
+            </p>
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <p className="font-mono-tech text-[9.5px] tracking-[0.14em] text-[#8E96AA] uppercase">
+            Tech Stack
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {proj.stack.map((tech) => (
+              <span
+                key={tech}
+                className="font-mono-tech rounded-md border border-[#343C52] bg-[#1C2336] px-2 py-1 text-[10.5px] text-[#DCE2EE]"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stopId === 'about') {
+    const city = PORTFOLIO.location.split(',')[0]?.trim() ?? PORTFOLIO.location;
+    const primaryEdu = PORTFOLIO.education[0];
+    return (
+      <div className="space-y-3">
+        <div className="relative overflow-hidden rounded-xl border border-[#E8CA8A]/35 bg-[#1B2235] shadow-[0_8px_28px_rgba(0,0,0,0.45)]">
+          <img
+            src="/Dhruva.jpg"
+            alt={PORTFOLIO.name}
+            className="h-44 w-full object-cover object-top md:h-48"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1526]/85 via-transparent to-transparent" />
+          <div className="absolute bottom-2.5 left-2.5 rounded-full border border-[#E8CA8A]/35 bg-[#12192B]/85 px-2.5 py-0.5 text-[10.5px] font-medium text-[#F5EFE4] backdrop-blur-md">
+            {PORTFOLIO.name} · {city}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/70 p-3 text-[12px] leading-relaxed text-[#C4CAD8]">
+          {primaryEdu && (
+            <p className="mb-1.5 font-medium text-[#F5EFE4]">
+              {primaryEdu.degree}, {primaryEdu.institution}
+            </p>
+          )}
+          <p>{PORTFOLIO.whoIAm}</p>
+        </div>
+
+        <div className="space-y-2">
+          <p className="font-mono-tech text-[9.5px] tracking-[0.14em] text-[#8E96AA] uppercase">
+            Focus & Highlights
+          </p>
+          <div className="space-y-2">
+            {ABOUT_HIGHLIGHTS.map((item) => (
+              <div key={item.title} className="flex items-start gap-2">
+                <span className="mt-0.5 text-[11px] leading-none text-[#F0D493]">✦</span>
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-[#F5EFE4]">{item.title}</p>
+                  <p className="text-[11px] leading-snug text-[#9AA3B8]">{item.desc}</p>
                 </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
-              <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{proj.desc}</p>
-              {proj.highlight && (
-                <p className="font-mono-tech mt-1.5 text-[10px] tracking-wider text-[#EBD29A] uppercase">
-                  {proj.highlight}
-                </p>
-              )}
-              <p className="font-mono-tech mt-2 border-t border-[#2E364B] pt-2 text-[10px] text-[#8C95A8]">
-                {proj.stack.join(' · ')}
-              </p>
-            </div>
-          </>
-        )}
-
-        {projectTab === 'stack' && (
-          <div className="space-y-2.5">
-            <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
-              <p className="font-mono-tech mb-2 text-[10px] tracking-[0.14em] text-[#EBD29A] uppercase">
-                Technologies Used
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {proj.stack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="font-mono-tech rounded-full border border-[#3C4359] bg-[#151B2E] px-2.5 py-0.5 text-[10px] text-[#F5EFE4]"
-                  >
-                    {tech}
-                  </span>
-                ))}
               </div>
-            </div>
-            {proj.highlight && (
-              <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3 text-[12px] text-[#C4CAD8]">
-                <span className="font-mono-tech mr-2 text-[10px] tracking-wider text-[#EBD29A] uppercase">
-                  Outcome
-                </span>
-                {proj.highlight}
-              </div>
-            )}
+            ))}
           </div>
-        )}
+        </div>
 
-        {projectTab === 'archive' && (
-          <div className="divide-y divide-[#2A3144]">
-            {PORTFOLIO.projects.map((item, idx) => {
-              const selected = idx === selectedProjectIndex;
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => {
-                    onSelectProject(idx);
-                    onSetProjectTab('overview');
-                  }}
-                  className="flex w-full cursor-pointer items-start justify-between gap-2 py-2 text-left transition-colors first:pt-0 hover:text-[#EBD29A]"
-                >
-                  <div className="min-w-0">
-                    <p
-                      className={`truncate text-[12px] font-medium ${
-                        selected ? 'text-[#EBD29A]' : 'text-[#F5EFE4]'
-                      }`}
-                    >
-                      {selected ? '✦ ' : ''}
-                      {item.name}
-                    </p>
-                    <p className="font-mono-tech truncate text-[10px] text-[#8E96AA]">
-                      {item.highlight ?? item.stack.slice(0, 2).join(' · ')}
-                    </p>
-                  </div>
-                  <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8E96AA]" />
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {ABOUT_TAGS.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full border border-[#343C52] bg-[#1C2336] px-2.5 py-0.5 text-[10.5px] text-[#C9D0DF]"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
       </div>
     );
   }
@@ -364,41 +386,6 @@ function DrawerBody({
           <p className="mt-2 border-t border-[#2E364B] pt-2 text-[11px] italic text-[#8E96AA]">
             {PORTFOLIO.quote}
           </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (stopId === 'about') {
-    return (
-      <div className="space-y-3">
-        <div className="rounded-xl border border-[#2E364B] bg-[#1E2538]/72 p-3">
-          <p className="text-[12px] leading-relaxed text-[#C4CAD8]">{PORTFOLIO.whoIAm}</p>
-          <p className="font-mono-tech mt-2 border-t border-[#2E364B] pt-2 text-[10px] text-[#EBD29A]">
-            {PORTFOLIO.status}
-          </p>
-        </div>
-        <div className="space-y-1.5">
-          <p className="font-mono-tech text-[10px] tracking-[0.14em] text-[#8E96AA] uppercase">
-            Recent Dispatches
-          </p>
-          <div className="divide-y divide-[#2A3144]">
-            {PORTFOLIO.dispatches.map((d) => (
-              <a
-                key={d.link}
-                href={d.link}
-                target="_blank"
-                rel="noreferrer"
-                className="block py-2 first:pt-0 hover:text-[#EBD29A]"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[11.5px] leading-snug text-[#C4CAD8]">{d.title}</p>
-                  <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EBD29A]" />
-                </div>
-                <p className="font-mono-tech mt-1 text-[9.5px] text-[#8E96AA] uppercase">{d.date}</p>
-              </a>
-            ))}
-          </div>
         </div>
       </div>
     );
@@ -585,7 +572,6 @@ export default function HudOverlay({
   const activeMeta = STOP_RAIL[activeIndex] ?? STOP_RAIL[0];
   const nextMeta = STOP_RAIL[(activeIndex + 1) % STOP_RAIL.length];
   const [sheetMode, setSheetMode] = useState<SheetMode>('compact');
-  const [projectTab, setProjectTab] = useState<ProjectTab>('overview');
 
   useEffect(() => {
     if (isPanelOpen) setSheetMode('compact');
@@ -607,35 +593,40 @@ export default function HudOverlay({
       ? PORTFOLIO.projects[selectedProjectIndex] ?? PORTFOLIO.projects[0]
       : null;
   const projectIsRepo = Boolean(activeProject?.link?.includes('github.com'));
+  const projectHasLive = Boolean(activeProject?.link && !projectIsRepo);
   const showMobileDock = !isPanelOpen || sheetMode === 'minimized';
 
   const renderPrimaryCta = () => {
-    if (activeProject?.link && !projectIsRepo) {
-      return (
-        <a
-          href={activeProject.link}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
-        >
-          <span>Visit Live App</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </a>
-      );
+    if (current.id === 'projects') {
+      if (projectHasLive && activeProject?.link) {
+        return (
+          <a
+            href={activeProject.link}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
+          >
+            <span>Visit Live App</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        );
+      }
+      if (projectIsRepo && activeProject?.link) {
+        return (
+          <a
+            href={activeProject.link}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[12.5px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
+          >
+            <span>View Source</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        );
+      }
+      return null;
     }
-    if (activeProject?.link && projectIsRepo) {
-      return (
-        <a
-          href={activeProject.link}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-4 text-[12.5px] font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
-        >
-          <span>View Source on GitHub</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </a>
-      );
-    }
+
     if (current.id === 'contact') {
       return (
         <a
@@ -647,6 +638,7 @@ export default function HudOverlay({
         </a>
       );
     }
+
     return (
       <button
         type="button"
@@ -776,7 +768,7 @@ export default function HudOverlay({
                 telemetryEnabled ? 'bg-[#EBD29A] shadow-[0_0_8px_#EBD29A]' : 'bg-[#5A6278]'
               }`}
             />
-            <span>Telemetry Mode</span>
+            <span>Viewfinder Mode</span>
           </button>
         </div>
       </div>
@@ -838,27 +830,13 @@ export default function HudOverlay({
           <DrawerBody
             stopId={current.id}
             selectedProjectIndex={selectedProjectIndex}
-            projectTab={projectTab}
             onSelectProject={onSelectProject}
-            onSetProjectTab={setProjectTab}
           />
         </div>
 
         <div className="shrink-0 space-y-2 pt-2.5">
           {renderPrimaryCta()}
-          {current.id === 'projects' && !projectIsRepo && (
-            <button
-              type="button"
-              onClick={() =>
-                onSelectProject((selectedProjectIndex + 1) % PORTFOLIO.projects.length)
-              }
-              className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#3C4359] bg-[#21283B] px-4 text-[12.5px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#F5EFE4]"
-            >
-              <span>Next Project</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {current.id !== 'projects' && (
+          {current.id === 'contact' && (
             <a
               href={PORTFOLIO.resume}
               target="_blank"
@@ -869,41 +847,27 @@ export default function HudOverlay({
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           )}
-          <div className="flex items-center justify-between border-t border-[#2A3144] pt-2">
+          <div className="flex items-center justify-between gap-2 border-t border-[#2A3144] pt-2.5">
+            <button type="button" onClick={handleCloseClick} className={CLOSE_CORAL}>
+              <X className="h-3.5 w-3.5" />
+              <span>Close Panel</span>
+            </button>
             {current.id === 'contact' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleCloseClick}
-                  className="cursor-pointer rounded-md border border-[#3C4359] bg-[#1E2538]/80 px-2.5 py-1 text-[11px] font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/45 hover:text-[#EBD29A]"
-                >
-                  Close Panel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectStop(0)}
-                  className="cursor-pointer text-[11px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
-                >
-                  Overview ↺
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => onSelectStop(0)}
+                className="cursor-pointer text-[11.5px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
+              >
+                Overview →
+              </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleCloseClick}
-                  className="cursor-pointer text-[11px] text-[#8E96AA] transition-colors hover:text-[#F5EFE4]"
-                >
-                  Close
-                </button>
-                <button
-                  type="button"
-                  onClick={onNext}
-                  className="cursor-pointer text-[11px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
-                >
-                  Continue to {nextMeta.dock} →
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onNext}
+                className="cursor-pointer text-[11.5px] text-[#9FA7BA] transition-colors hover:text-[#EBD29A]"
+              >
+                Next: {nextMeta.dock} →
+              </button>
             )}
           </div>
         </div>
@@ -948,7 +912,7 @@ export default function HudOverlay({
             type="button"
             onClick={handleCloseClick}
             aria-label="Close panel"
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2F364A] bg-[#1E2538]/80 text-[#8E96AA]"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#2F364A] bg-[#EBD29A]/80 text-[#8E96AA]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -960,48 +924,31 @@ export default function HudOverlay({
               <DrawerBody
                 stopId={current.id}
                 selectedProjectIndex={selectedProjectIndex}
-                projectTab={projectTab}
                 onSelectProject={onSelectProject}
-                onSetProjectTab={setProjectTab}
               />
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 border-t border-[#2A3144] pt-2.5">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#2A3144] pt-2.5">
+              <button type="button" onClick={handleCloseClick} className={CLOSE_CORAL}>
+                <X className="h-3.5 w-3.5" />
+                <span>Close Panel</span>
+              </button>
               {current.id === 'contact' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleCloseClick}
-                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[#3C4359] bg-[#21283B] px-3 text-[12px] font-medium text-[#E9ECF4]"
-                  >
-                    Close Panel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSelectStop(0)}
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#EBD29A] px-3.5 text-[12px] font-semibold text-[#151B2C]"
-                  >
-                    Overview ↺
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => onSelectStop(0)}
+                  className="cursor-pointer text-[12px] font-medium text-[#EBD29A]"
+                >
+                  Overview →
+                </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={onNext}
-                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#EBD29A] px-3 text-[12px] font-semibold text-[#151B2C]"
-                  >
-                    <span className="truncate">Continue to {nextMeta.dock}</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCloseClick}
-                    className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#3C4359] bg-[#21283B] px-3.5 text-[12px] font-medium text-[#E9ECF4]"
-                  >
-                    Close
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="cursor-pointer truncate text-[12px] font-medium text-[#EBD29A]"
+                >
+                  Next: {nextMeta.dock} →
+                </button>
               )}
             </div>
           </>

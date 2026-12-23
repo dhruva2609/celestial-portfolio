@@ -32,16 +32,16 @@ function LinkedinIcon({ className }: { className?: string }) {
 
 export default function ExpressView({ onBack }: ExpressViewProps) {
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-[#0B1224] text-left text-[#F2F4F8] print:static print:overflow-visible print:bg-white print:text-slate-900">
-      <div className="sticky top-0 z-10 border-b border-[#5A6E94]/25 bg-[#0B1224]/92 backdrop-blur-md print:hidden">
+    <div className="fixed inset-0 z-30 overflow-y-auto bg-[#0D1122] text-left text-[#F5EFE4] print:static print:overflow-visible print:bg-white print:text-slate-900">
+      <div className="sticky top-0 z-10 border-b border-[#2C3346] bg-[#0D1122]/92 backdrop-blur-xl print:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-3.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#566B91]/35 bg-[#202D48]/80 px-3.5 py-1.5 text-xs font-medium text-[#DCE3F0] transition hover:border-[#C8AA72]/55 hover:text-[#F0D59B]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#3C4359] bg-[#161C2E] px-3.5 py-1.5 text-xs font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/50 hover:text-[#EBD29A]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Observatory</span>
+            <span>3D Observatory</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -49,15 +49,15 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
               href={PORTFOLIO.resume}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#566B91]/35 bg-[#202D48]/80 px-3.5 py-1.5 text-xs font-medium text-[#DCE3F0] transition hover:border-[#C8AA72]/55 hover:text-[#F0D59B]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#3C4359] bg-[#161C2E] px-3.5 py-1.5 text-xs font-medium text-[#E9ECF4] transition-colors hover:border-[#E8CA8A]/50 hover:text-[#EBD29A]"
             >
-              <FileText className="h-3.5 w-3.5 text-[#E9C98E]" />
-              <span>PDF</span>
+              <FileText className="h-3.5 w-3.5 text-[#EBD29A]" />
+              <span>Résumé PDF</span>
             </a>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E9C98E] to-[#D9B26F] px-3.5 py-1.5 text-xs font-semibold text-[#1B1F2E] transition hover:brightness-105"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#EBD29A] px-3.5 py-1.5 text-xs font-semibold text-[#151B2C] transition-colors hover:bg-[#F3DEAF]"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print</span>
@@ -66,95 +66,109 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl space-y-8 px-5 py-8 print:space-y-5 print:px-0 print:py-2">
-        <header className="flex flex-col gap-5 rounded-2xl border border-[#6E85B2]/25 bg-[#18233A]/88 p-6 backdrop-blur-md sm:flex-row sm:items-center print:rounded-none print:border-0 print:border-b print:border-slate-300 print:bg-white print:px-0 print:pt-0 print:pb-4">
+      <main className="mx-auto max-w-4xl space-y-10 px-5 py-9 print:space-y-6 print:px-0 print:py-2">
+        <header className="flex flex-col gap-6 border-b border-[#161C2E] pb-8 sm:flex-row sm:items-center print:border-slate-300">
           <img
             src={PORTFOLIO.photo}
             alt={PORTFOLIO.name}
-            className="h-20 w-20 rounded-full border-2 border-[#C8AA72]/70 object-cover object-top print:border-slate-400"
+            className="h-24 w-24 rounded-2xl border border-[#E8CA8A]/35 object-cover object-top print:border-slate-400"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-semibold tracking-tight text-[#F2F4F8] print:text-slate-900">
+            <p className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-600">
+              Editorial Dossier
+            </p>
+            <h1 className="font-display mt-1 text-4xl leading-none text-[#F5EFE4] sm:text-5xl print:text-slate-900">
               {PORTFOLIO.name}
             </h1>
-            <p className="mt-1 text-sm text-[#E9C98E] print:text-slate-700">{PORTFOLIO.roleLine}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#C6CEE0] print:text-slate-600">
+            <p className="mt-2 text-sm text-[#C4CAD8] print:text-slate-700">{PORTFOLIO.roleLine}</p>
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#8E96AA] print:text-slate-600">
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[#E9C98E] print:text-slate-600" />
+                <MapPin className="h-3.5 w-3.5 text-[#EBD29A] print:text-slate-600" />
                 {PORTFOLIO.location}
               </span>
               <a
                 href={`mailto:${PORTFOLIO.contact.email}`}
-                className="inline-flex items-center gap-1 hover:text-[#E9C98E]"
+                className="inline-flex items-center gap-1 transition-colors hover:text-[#EBD29A]"
               >
-                <Mail className="h-3.5 w-3.5 text-[#E9C98E] print:text-slate-600" />
+                <Mail className="h-3.5 w-3.5 text-[#EBD29A] print:text-slate-600" />
                 {PORTFOLIO.contact.email}
               </a>
               <a
                 href={PORTFOLIO.contact.linkedin}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 hover:text-[#E9C98E]"
+                className="inline-flex items-center gap-1 transition-colors hover:text-[#EBD29A]"
               >
-                <LinkedinIcon className="h-3.5 w-3.5 text-[#E9C98E] print:text-slate-600" />
+                <LinkedinIcon className="h-3.5 w-3.5 text-[#EBD29A] print:text-slate-600" />
                 {PORTFOLIO.contact.linkedinLabel}
               </a>
               <a
                 href={PORTFOLIO.contact.github}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 hover:text-[#E9C98E]"
+                className="inline-flex items-center gap-1 transition-colors hover:text-[#EBD29A]"
               >
-                <GithubIcon className="h-3.5 w-3.5 text-[#E9C98E] print:text-slate-600" />
+                <GithubIcon className="h-3.5 w-3.5 text-[#EBD29A] print:text-slate-600" />
                 {PORTFOLIO.contact.githubLabel}
               </a>
               <a
                 href={PORTFOLIO.contact.leetcode}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 hover:text-[#E9C98E]"
+                className="inline-flex items-center gap-1 transition-colors hover:text-[#EBD29A]"
               >
-                <Code2 className="h-3.5 w-3.5 text-[#E9C98E] print:text-slate-600" />
+                <Code2 className="h-3.5 w-3.5 text-[#EBD29A] print:text-slate-600" />
                 {PORTFOLIO.contact.leetcodeLabel}
               </a>
             </div>
           </div>
         </header>
 
-        <section className="space-y-2">
-          <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-            Summary
+        <section className="grid grid-cols-2 gap-6 border-b border-[#161C2E] pb-8 sm:grid-cols-4 print:border-slate-300">
+          {PORTFOLIO.metrics.map((m) => (
+            <div key={m.label}>
+              <p className="font-display text-3xl leading-none text-[#F5EFE4] print:text-slate-900">
+                {m.value}
+              </p>
+              <p className="mt-1 text-[11px] text-[#8E96AA] print:text-slate-600">{m.label}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="space-y-2.5 border-b border-[#161C2E] pb-8 print:border-slate-300">
+          <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+            01 // Profile
           </h2>
-          <p className="text-sm leading-relaxed text-[#C6CEE0] print:text-slate-700">
+          <p className="max-w-3xl text-sm leading-relaxed text-[#C4CAD8] print:text-slate-700">
             {PORTFOLIO.whoIAm}
           </p>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-            Experience
+        <section className="space-y-4 border-b border-[#161C2E] pb-8 print:border-slate-300">
+          <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+            02 // Experience
           </h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {PORTFOLIO.experience.map((exp) => (
               <div
                 key={`${exp.company}-${exp.role}`}
-                className="rounded-xl border border-[#5A6E94]/25 bg-[#18233A]/88 p-4 print:border-slate-300 print:bg-white"
+                className="rounded-xl border border-[#2F364A] bg-[#161C2E]/75 p-5 print:border-slate-300 print:bg-white"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#F2F4F8] print:text-slate-900">
+                    <h3 className="font-display text-2xl leading-tight text-[#F5EFE4] print:text-slate-900">
                       {exp.company}
                     </h3>
-                    <p className="text-xs text-[#E9C98E] print:text-slate-700">{exp.role}</p>
+                    <p className="text-xs text-[#EBD29A] print:text-slate-700">{exp.role}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-[#8E9BB5] print:text-slate-600">
+                  <span className="font-mono-tech shrink-0 text-[10px] text-[#8E96AA] print:text-slate-600">
                     {exp.duration}
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#C6CEE0] print:text-slate-700">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#C4CAD8] print:text-slate-700">
                   {exp.description}
                 </p>
-                <p className="mt-2 text-[11px] text-[#8E9BB5] print:text-slate-600">
+                <p className="font-mono-tech mt-3 text-[10.5px] text-[#8E96AA] print:text-slate-600">
                   {exp.stack.join(' · ')}
                 </p>
               </div>
@@ -162,18 +176,18 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-            Projects
+        <section className="space-y-4 border-b border-[#161C2E] pb-8 print:border-slate-300">
+          <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+            03 // Projects
           </h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {PORTFOLIO.projects.map((proj) => (
               <div
                 key={proj.name}
-                className="rounded-xl border border-[#5A6E94]/25 bg-[#18233A]/88 p-4 print:border-slate-300 print:bg-white"
+                className="rounded-xl border border-[#2F364A] bg-[#161C2E]/75 p-5 print:border-slate-300 print:bg-white"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[#F2F4F8] print:text-slate-900">
+                  <h3 className="font-display text-2xl leading-tight text-[#F5EFE4] print:text-slate-900">
                     {proj.name}
                   </h3>
                   {proj.link && (
@@ -181,17 +195,22 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
                       href={proj.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#E9C98E] hover:underline print:text-slate-700"
+                      className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#EBD29A] hover:underline print:text-slate-700"
                     >
-                      <span>Link</span>
+                      <span>Open</span>
                       <ExternalLink className="h-3 w-3 print:hidden" />
                     </a>
                   )}
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#C6CEE0] print:text-slate-700">
+                {proj.highlight && (
+                  <p className="font-mono-tech mt-1 text-[10px] text-[#EBD29A]/90 print:text-slate-600">
+                    {proj.highlight}
+                  </p>
+                )}
+                <p className="mt-2 text-xs leading-relaxed text-[#C4CAD8] print:text-slate-700">
                   {proj.desc}
                 </p>
-                <p className="mt-2 text-[11px] text-[#8E9BB5] print:text-slate-600">
+                <p className="font-mono-tech mt-3 text-[10.5px] text-[#8E96AA] print:text-slate-600">
                   {proj.stack.join(' · ')}
                 </p>
               </div>
@@ -199,29 +218,26 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
         </section>
 
-        <section className="grid gap-6 md:grid-cols-2">
+        <section className="grid gap-8 border-b border-[#161C2E] pb-8 md:grid-cols-2 print:border-slate-300">
           <div className="space-y-3">
-            <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-              Education
+            <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+              04 // Education
             </h2>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#161C2E] print:divide-slate-300">
               {PORTFOLIO.education.map((edu) => (
-                <div
-                  key={edu.degree}
-                  className="rounded-xl border border-[#5A6E94]/25 bg-[#18233A]/88 p-3.5 print:border-slate-300 print:bg-white"
-                >
+                <div key={edu.degree} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#F2F4F8] print:text-slate-900">
+                    <p className="text-sm font-semibold text-[#F5EFE4] print:text-slate-900">
                       {edu.degree}
                     </p>
-                    <span className="shrink-0 text-[11px] font-medium text-[#E9C98E] print:text-slate-800">
+                    <span className="font-mono-tech shrink-0 text-[10.5px] text-[#EBD29A] print:text-slate-800">
                       {edu.score}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-[#C6CEE0] print:text-slate-700">
+                  <p className="mt-0.5 text-xs text-[#C4CAD8] print:text-slate-700">
                     {edu.institution}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-[#8E9BB5] print:text-slate-500">
+                  <p className="font-mono-tech mt-0.5 text-[10px] text-[#8E96AA] print:text-slate-500">
                     {edu.duration}
                   </p>
                 </div>
@@ -230,62 +246,61 @@ export default function ExpressView({ onBack }: ExpressViewProps) {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-              Leadership
+            <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+              05 // Leadership
             </h2>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#161C2E] print:divide-slate-300">
               {PORTFOLIO.leadership.map((item) => (
-                <div
-                  key={item.role}
-                  className="rounded-xl border border-[#5A6E94]/25 bg-[#18233A]/88 p-3.5 print:border-slate-300 print:bg-white"
-                >
+                <div key={item.role} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-[#F2F4F8] print:text-slate-900">
-                      {item.role} · {item.org}
+                    <p className="text-sm font-semibold text-[#F5EFE4] print:text-slate-900">
+                      {item.role}
                     </p>
-                    <span className="shrink-0 font-mono text-[10px] text-[#8E9BB5] print:text-slate-500">
+                    <span className="font-mono-tech shrink-0 text-[10px] text-[#8E96AA] print:text-slate-500">
                       {item.duration}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#C6CEE0] print:text-slate-700">{item.desc}</p>
+                  <p className="text-[11px] text-[#EBD29A] print:text-slate-700">{item.org}</p>
+                  <p className="mt-1 text-xs text-[#C4CAD8] print:text-slate-700">{item.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="font-mono text-xs tracking-[0.2em] text-[#E9C98E] uppercase print:text-slate-900">
-            Skills & Certifications
+        <section className="space-y-4">
+          <h2 className="font-mono-tech text-[10px] tracking-[0.18em] text-[#EBD29A] uppercase print:text-slate-900">
+            06 // Skills & Certifications
           </h2>
-          <div className="space-y-2 rounded-xl border border-[#5A6E94]/25 bg-[#18233A]/88 p-4 text-xs leading-relaxed text-[#C6CEE0] print:border-slate-300 print:bg-white print:text-slate-700">
+          <div className="space-y-3 text-xs leading-relaxed text-[#C4CAD8] print:text-slate-700">
             <p>
-              <strong className="text-[#E9C98E] print:text-slate-900">Languages:</strong>{' '}
-              {PORTFOLIO.skills.languages.join(', ')}
+              <strong className="font-mono-tech mr-2 text-[10px] tracking-wider text-[#EBD29A] uppercase print:text-slate-900">
+                Languages
+              </strong>
+              {PORTFOLIO.skills.languages.join(' · ')}
             </p>
             <p>
-              <strong className="text-[#E9C98E] print:text-slate-900">Technologies:</strong>{' '}
-              {PORTFOLIO.skills.technologies.join(', ')}
+              <strong className="font-mono-tech mr-2 text-[10px] tracking-wider text-[#EBD29A] uppercase print:text-slate-900">
+                Technologies
+              </strong>
+              {PORTFOLIO.skills.technologies.join(' · ')}
             </p>
             <p>
-              <strong className="text-[#E9C98E] print:text-slate-900">Concepts:</strong>{' '}
-              {PORTFOLIO.skills.concepts.join(', ')}
+              <strong className="font-mono-tech mr-2 text-[10px] tracking-wider text-[#EBD29A] uppercase print:text-slate-900">
+                Concepts
+              </strong>
+              {PORTFOLIO.skills.concepts.join(' · ')}
             </p>
-            <div className="pt-2">
-              <p className="mb-1.5 font-medium text-[#E9C98E] print:text-slate-900">
-                Certifications
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {PORTFOLIO.certifications.map((cert) => (
-                  <span
-                    key={cert}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#5A6E94]/30 bg-[#202D48]/80 px-2.5 py-1 text-[11px] text-[#DCE3F0] print:border-slate-300 print:bg-white"
-                  >
-                    <Award className="h-3 w-3 text-[#E9C98E] print:text-slate-700" />
-                    {cert}
-                  </span>
-                ))}
-              </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {PORTFOLIO.certifications.map((cert) => (
+                <span
+                  key={cert}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2F364A] bg-[#161C2E]/80 px-3 py-1 text-[11px] text-[#E9ECF4] print:border-slate-300 print:bg-white"
+                >
+                  <Award className="h-3 w-3 text-[#EBD29A] print:text-slate-700" />
+                  {cert}
+                </span>
+              ))}
             </div>
           </div>
         </section>

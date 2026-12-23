@@ -1,8 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+:root {
+  --bg-void: #0D1122;
+  --bg-mid: #1F2442;
+  --bg-plum: #2A274A;
+  --hud-glass: rgba(20, 27, 45, 0.88);
+  --hud-inset: rgba(30, 37, 56, 0.72);
+  --hud-border: #2F364A;
+  --gold: #EBD29A;
+  --gold-soft: rgba(232, 202, 138, 0.28);
+  --gold-dim: rgba(201, 174, 122, 0.42);
+  --text-cream: #F5EFE4;
+  --text-body: #C4CAD8;
+  --text-muted: #8E96AA;
+  --text-ink: #151B2C;
+}
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -16,11 +32,11 @@
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
-    background-color: #0F1A33;
-    color: #F1F5F9;
+    background: #0D1122;
+    color: #F5EFE4;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-synthesis: none;
@@ -31,7 +47,7 @@
   h2,
   h3,
   h4 {
-    color: #f8fafc;
+    color: #F5EFE4;
     margin: 0;
   }
 
@@ -40,9 +56,17 @@
   }
 }
 
+.font-display {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', monospace;
+}
+
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(243, 229, 171, 0.3) transparent;
+  scrollbar-color: rgba(232, 202, 138, 0.28) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -55,12 +79,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(243, 229, 171, 0.3);
+  background: rgba(232, 202, 138, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(243, 229, 171, 0.5);
+  background: rgba(232, 202, 138, 0.48);
 }
 
 .no-scrollbar {
@@ -70,19 +94,4 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-@keyframes flapIn {
-  0% {
-    transform: perspective(200px) rotateX(-78deg);
-    opacity: 0.2;
-  }
-  55% {
-    transform: perspective(200px) rotateX(12deg);
-    opacity: 1;
-  }
-  100% {
-    transform: perspective(200px) rotateX(0deg);
-    opacity: 1;
-  }
 }

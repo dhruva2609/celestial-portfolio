@@ -1,23 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
-import Scene3D from './components/Scene3D';
+import Scene3D, { type CameraTelemetry } from './components/Scene3D';
 import LandingCard from './components/LandingCard';
 import HudOverlay from './components/HudOverlay';
 import ExpressView from './components/ExpressView';
 import { STOPS } from './data/portfolio';
 
-type ViewMode = 'landing' | 'journey' | 'express';
-
 export default function App() {
-  const [mode, setMode] = useState<ViewMode>('landing');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [entered, setEntered] = useState(false);
+  const [viewMode, setViewMode] = useState<'3d' | 'editorial'>('3d');
+  const [activeIndex, setActiveIndex] = useState(4);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [resetCount, setResetCount] = useState(0);
+  const [telemetryEnabled, setTelemetryEnabled] = useState(true);
+  const [lockTarget, setLockTarget] = useState(true);
+  const [selectedProjectIndex, setSelectedProjectIndex] = useState(0);
+  const [telemetry, setTelemetry] = useState<CameraTelemetry>({
+    az: 214.5,
+    alt: 28.4,
+    fov: 42,
+  });
 
   const selectStop = useCallback((index: number) => {
     const normalized = ((index % STOPS.length) + STOPS.length) % STOPS.length;
     setActiveIndex(normalized);
     setDrawerOpen(true);
-    setMode('journey');
+    setLockTarget(true);
+    setViewMode('3d');
+    setEntered(true);
   }, []);
 
   const goPrev = useCallback(() => {
@@ -28,59 +37,96 @@ export default function App() {
     selectStop(activeIndex + 1);
   }, [activeIndex, selectStop]);
 
+  const handleTelemetry = useCallback((next: CameraTelemetry) => {
+    setTelemetry((prev) => {
+      if (
+        Math.abs(prev.az - next.az) < 0.25 &&
+        Math.abs(prev.alt - next.alt) < 0.25 &&
+        Math.abs(prev.fov - next.fov) < 0.25
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (mode === 'express') {
-        if (e.key === 'Escape') setMode('journey');
+      if (viewMode === 'editorial') {
+        if (e.key === 'Escape') setViewMode('3d');
         return;
       }
-      if (mode !== 'journey') return;
+      if (!entered) return;
       if (e.key === 'ArrowRight') goNext();
       if (e.key === 'ArrowLeft') goPrev();
       if (e.key === 'Escape') setDrawerOpen(false);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mode, goNext, goPrev]);
+  }, [entered, viewMode, goNext, goPrev]);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#18233A] font-sans text-[#F2F4F8] antialiased">
+    <div className="fixed inset-0 overflow-hidden bg-[#0D1122] font-sans text-[#F5EFE4] antialiased">
       <div className="h-full w-full">
         <Scene3D
-          mode={mode === 'journey' ? 'journey' : 'landing'}
+          mode={entered && viewMode === '3d' ? 'journey' : 'landing'}
           activeIndex={activeIndex}
           drawerOpen={drawerOpen}
           resetCount={resetCount}
+          lockTarget={lockTarget}
+          selectedProjectIndex={selectedProjectIndex}
           onSelectStop={selectStop}
+          onSelectProject={setSelectedProjectIndex}
+          onTelemetry={handleTelemetry}
         />
       </div>
 
-      {mode === 'landing' && (
+      {!entered && viewMode === '3d' && (
         <LandingCard
           onBeginJourney={() => {
-            setActiveIndex(0);
+            setActiveIndex(4);
             setDrawerOpen(true);
-            setMode('journey');
+            setLockTarget(true);
+            setEntered(true);
           }}
-          onExpress={() => setMode('express')}
+          onExpress={() => {
+            setEntered(true);
+            setViewMode('editorial');
+          }}
         />
       )}
 
-      {mode === 'journey' && (
+      {entered && viewMode === '3d' && (
         <HudOverlay
           activeIndex={activeIndex}
           drawerOpen={drawerOpen}
+          telemetryEnabled={telemetryEnabled}
+          lockTarget={lockTarget}
+          telemetry={telemetry}
+          selectedProjectIndex={selectedProjectIndex}
           onSelectStop={selectStop}
+          onSelectProject={setSelectedProjectIndex}
           onPrev={goPrev}
           onNext={goNext}
           onCloseDrawer={() => setDrawerOpen(false)}
-          onResetCamera={() => setResetCount((c) => c + 1)}
-          onGoLanding={() => setMode('landing')}
-          onExpress={() => setMode('express')}
+          onResetCamera={() => {
+            setLockTarget(false);
+            setResetCount((c) => c + 1);
+          }}
+          onToggleTelemetry={() => setTelemetryEnabled((v) => !v)}
+          onSetLockTarget={setLockTarget}
+          onSwitchEditorial={() => setViewMode('editorial')}
         />
       )}
 
-      {mode === 'express' && <ExpressView onBack={() => setMode('journey')} />}
+      {viewMode === 'editorial' && (
+        <ExpressView
+          onBack={() => {
+            setEntered(true);
+            setViewMode('3d');
+          }}
+        />
+      )}
     </div>
   );
 }
